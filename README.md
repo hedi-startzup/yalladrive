@@ -16,6 +16,10 @@ Place de marché de location de voitures en Algérie : des loueurs (particuliers
 
 https://umcvjhtszsxfuzbvmivy.supabase.co (adresse publique, déjà dans `.env.example`). Accès au tableau de bord : sur invitation du formateur.
 
+## Lien de démo
+
+https://yalladrive-hackathon.vercel.app : mis à jour à chaque fusion sur `main` (Vercel).
+
 ## Stack
 
 React + Vite + TypeScript + Tailwind CSS · Supabase (Auth, Postgres + RLS, Storage, Realtime) · Vercel · GitHub Actions.
