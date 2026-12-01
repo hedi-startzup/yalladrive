@@ -1,0 +1,50 @@
+name: Intégration continue
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  application:
+    name: Style, tests, construction
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Tant que l'application n'existe pas (avant US01), les étapes suivantes sont sautées.
+      - id: projet
+        run: echo "present=$([ -f package.json ] && echo oui || echo non)" >> "$GITHUB_OUTPUT"
+      - if: steps.projet.outputs.present == 'oui'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - if: steps.projet.outputs.present == 'oui'
+        run: npm ci
+      - if: steps.projet.outputs.present == 'oui'
+        run: npm run lint --if-present
+      - if: steps.projet.outputs.present == 'oui'
+        run: npm run typecheck --if-present
+      - if: steps.projet.outputs.present == 'oui'
+        run: npm run test --if-present -- --run
+      - if: steps.projet.outputs.present == 'oui'
+        run: npm run build
+        env:
+          # valeurs factices : la construction n'appelle pas la base
+          VITE_SUPABASE_URL: http://localhost:54321
+          VITE_SUPABASE_ANON_KEY: cle-publique-de-construction
+
+  secrets:
+    name: Recherche de secrets
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -1,0 +1,37 @@
+# YallaDrive
+
+Place de marché de location de voitures en Algérie : des loueurs (particuliers et agences) publient leurs voitures, des clients (résidents, diaspora, touristes) les réservent. Projet 1 du hackathon : trois apprentis développeurs, trois jours, avec Claude Code. Données **fictives**.
+
+## À lire d'abord
+
+| Document | Où | Pour |
+|---|---|---|
+| Dossier du projet | `docs/Projet YallaDrive - dossier hackathon.pdf` | contexte, démo, périmètre, stories, règles RG01 à RG16, modèle de données, planning |
+| Cahier des charges du fondateur | `docs/Cahier des charges du fondateur - YallaDrive.pdf` | la vision complète ; le dossier en retient ce qui tient en trois jours |
+| Backlog | Jira, projet YAL, sprint « YallaDrive · Hackathon » | la story sur laquelle on travaille |
+| Règles pour Claude Code | `CLAUDE.md` | ce que Claude applique à chaque conversation (à compléter par l'équipe, US01) |
+| Règles de l'équipe | `CONTRIBUTING.md` | branches, pull requests, relecture, définition de « terminé » |
+
+## Stack
+
+React + Vite + Tailwind CSS · Supabase (Auth, Postgres + RLS, Storage, Realtime) · Vercel · GitHub Actions.
+
+## Démarrer (US01)
+
+Le squelette de l'application n'existe pas encore : il est créé par la story US01 (YAL-11).
+
+```bash
+npm install
+cp .env.example .env    # puis renseigner l'adresse et la clé publique du projet Supabase de l'équipe
+npm run dev             # http://localhost:5173
+```
+
+La clé secrète de Supabase ne sort **jamais** du tableau de bord de Supabase : ni dans `.env`, ni dans le code.
+
+## Structure prévue
+
+```
+src/                  application React (parcours client, parcours loueur, back-office)
+supabase/schema.sql   tables, règles d'accès, fonctions quote(), market(), changer_statut(), valider()
+docs/                 dossier du projet, cahier des charges, backlog, décisions
+```

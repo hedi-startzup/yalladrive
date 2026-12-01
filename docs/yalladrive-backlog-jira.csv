@@ -1,0 +1,201 @@
+"Work item ID","Work type","Summary","Description","Priority","Labels","Labels","Labels","Original Estimate","Parent"
+"1","Epic","E1 · Socle technique","Mise en place du projet, modèle de données, stockage et données de référence.","High","yalladrive","","","",""
+"2","Epic","E2 · Comptes et vérification","Inscription, envoi des documents et validation par l'admin.","High","yalladrive","","","",""
+"3","Epic","E3 · Annonces du loueur","Publication d'une annonce, indicateur de marché et prix suggéré.","High","yalladrive","","","",""
+"4","Epic","E4 · Recherche et fiche véhicule","Recherche par lieu et dates, filtres, fiche, autour de moi.","High","yalladrive","","","",""
+"5","Epic","E5 · Réservation et paiement","Calcul du prix, demande, gestion par le loueur, paiement simulé, temps réel.","High","yalladrive","","","",""
+"6","Epic","E6 · Notes et démo","Notes réciproques, données de démo, finitions et répétition.","High","yalladrive","","","",""
+"7","Story","US01 · Mettre le projet en place","Critères d'acceptation :
+- Le dépôt GitHub contient une application React (Vite, Tailwind CSS) qui affiche une page d'accueil.
+- Les couleurs (vert #006233, vert foncé #003D20, menthe #8EE3B5, rouge #D21034), les polices (Space Grotesk, Inter) et le nom YallaDrive sont dans un seul fichier de thème.
+- L'application est reliée à Vercel : chaque fusion sur main met à jour le lien de démo.
+- Les clés Supabase sont dans des variables d'environnement ; .env est dans .gitignore dès le premier commit.
+- Un CLAUDE.md décrit la stack, les commandes et les règles de l'équipe.
+Dépend de : —
+Règles de gestion et modèle de données : voir le dossier Projet · YallaDrive.","High","yalladrive","dev-A","j1-matin","3600","1"
+"8","Story","US02 · Créer le modèle de données, le stockage et les règles d'accès","Critères d'acceptation :
+- Les tables du modèle de données existent dans Supabase ; le script est versionné dans supabase/schema.sql.
+- La sécurité au niveau des lignes (RLS) est activée sur chaque table, avec les règles d'accès du dossier.
+- Deux espaces de stockage : photos-vehicules (lecture publique) et documents (privé, RG04).
+- Le schéma est relu par les deux autres devs avant toute autre story.
+Dépend de : —
+Règles de gestion et modèle de données : voir le dossier Projet · YallaDrive.","High","yalladrive","dev-C","j1-matin","7200","1"
+"9","Story","US03 · Charger les données de référence et de test","Critères d'acceptation :
+- Les wilayas (code, nom FR, nom AR, coordonnées) et les villes et quartiers fournis sont dans la base.
+- Les catégories, les marques et modèles, les équipements et les paramètres de prix (RG10) sont dans la base, pas dans le code.
+- Un script crée en une commande des loueurs, des clients vérifiés, une trentaine de voitures en ligne avec photos d'illustration, et quelques réservations terminées et notées.
+Dépend de : US02
+Règles de gestion et modèle de données : voir le dossier Projet · YallaDrive.","High","yalladrive","dev-C","j1-aprem","3600","1"
+"10","Story","US04 · S'inscrire et se connecter","En tant que visiteur, je veux créer un compte, afin de louer ou de proposer une voiture.
+Critères d'acceptation :
+- Étant donné un visiteur, quand il s'inscrit avec son nom, son e-mail, un mot de passe, son téléphone et son ou ses rôles (client, loueur), alors son compte est créé et il arrive sur son accueil (RG01).
+- Quand le téléphone ne respecte pas RG02, alors un message indique le format attendu et le compte n'est pas créé.
+- Un loueur indique s'il est particulier ou agence, et s'il accepte les espèces.
+- Étant donné un compte existant, quand l'utilisateur se connecte, alors il arrive sur son accueil ; s'il recharge la page, il reste connecté. Quand il se déconnecte, il revient à l'écran de connexion.
+Dépend de : US01, US02
+Règles de gestion et modèle de données : voir le dossier Projet · YallaDrive.","High","yalladrive","dev-A","j1-aprem","7200","2"
+"11","Story","US05 · Envoyer ses documents de vérification","En tant que client ou loueur, je veux envoyer mes documents, afin que YallaDrive vérifie mon compte.
+Critères d'acceptation :
+- Le client envoie son permis recto, son permis verso et sa pièce d'identité ; le loueur particulier sa pièce d'identité ; l'agence son registre de commerce, avec ses numéros de RC et de NIF (RG03).
+- Une photo prise au téléphone ou une image de la galerie est acceptée ; elle est réduite à 1 280 px au plus avant l'envoi.
+- Le profil affiche le statut du dossier : à compléter, en attente, vérifié ou refusé.
+- Un autre utilisateur ne peut pas ouvrir ces documents, même avec leur adresse (RG04).
+Dépend de : US02, US04*
+Règles de gestion et modèle de données : voir le dossier Projet · YallaDrive.","High","yalladrive","dev-C","j1-aprem","5400","2"
+"12","Story","US06 · Valider les comptes et les annonces dans le back-office","En tant qu'admin, je veux contrôler les dossiers et les annonces, afin que le catalogue reste sûr.
+Critères d'acceptation :
+- Le back-office n'est accessible qu'aux comptes admin.
+- Il liste les dossiers en attente (clients, loueurs) avec leurs documents, et les annonces en vérification avec leurs photos et documents.
+- Un bouton Valider et un bouton Refuser changent le statut (RG03, RG05) ; l'utilisateur voit le nouveau statut à sa prochaine visite.
+- Chaque décision est enregistrée avec l'admin et l'heure.
+Dépend de : US05, US07
+Règles de gestion et modèle de données : voir le dossier Projet · YallaDrive.","High","yalladrive","dev-C","j2-aprem","5400","2"
+"13","Story","US07 · Publier une annonce","En tant que loueur, je veux publier ma voiture, afin de recevoir des demandes de location.
+Critères d'acceptation :
+- Le formulaire tient en étapes : la voiture (marque et modèle en listes, année, carburant, boîte, places, catégorie), le lieu (wilaya, ville), le prix et les conditions (prix par jour, caution, assurance du loueur ou partenaire, remise à l'aéroport, équipements proposés, message), les photos, les documents.
+- Les 5 photos et les 3 documents de RG05 sont obligatoires ; l'annonce ne s'envoie pas sans eux, et le message dit ce qui manque.
+- L'immatriculation est contrôlée selon RG06 : format invalide bloquant, année ou wilaya incohérente en avertissement.
+- L'annonce envoyée a le statut « en vérification » et apparaît dans « Mes annonces » ; elle n'est pas visible dans la recherche.
+Dépend de : US02, US04*
+Règles de gestion et modèle de données : voir le dossier Projet · YallaDrive.","High","yalladrive","dev-B","j1-aprem","10800","3"
+"14","Story","US08 · Calculer l'indicateur de marché et le prix suggéré","En tant que client, je veux savoir si un prix est juste ; en tant que loueur, je veux un prix conseillé.
+Critères d'acceptation :
+- Une fonction market(categorie, prix, vehicule_id) dans la base renvoie la médiane, Q1, Q3 et le badge, selon RG08.
+- À l'étape prix de US07, le loueur voit « Prix suggéré : médiane (fourchette Q1 – Q3) », ou rien s'il y a moins de 3 annonces.
+- Le badge (Bonne affaire, Prix du marché, Au-dessus du marché) est disponible pour les résultats et la fiche.
+- Trois cas de test, un par badge, sont écrits et passent.
+Dépend de : US03
+Règles de gestion et modèle de données : voir le dossier Projet · YallaDrive.","High","yalladrive","dev-C","j2-matin","5400","3"
+"15","Story","US09 · Rechercher une voiture par lieu et par dates","En tant que client, je veux taper un lieu et mes dates, afin de voir les voitures disponibles.
+Critères d'acceptation :
+- La saisie propose des suggestions selon RG15, chacune avec son nombre de voitures en ligne ; « hyd » propose Hydra.
+- Les résultats ne montrent que les annonces en ligne de ce lieu, disponibles sur les dates choisies (RG09).
+- Chaque carte montre la photo, le modèle, le badge de marché, la note du loueur, le prix par jour et le total pour les dates.
+- Étant donné aucun résultat, alors un message le dit clairement.
+Dépend de : US03, US08*
+Règles de gestion et modèle de données : voir le dossier Projet · YallaDrive.","High","yalladrive","dev-A","j2-matin","9000","4"
+"16","Story","US10 · Filtrer et trier les résultats","En tant que client, je veux affiner la liste, afin de trouver vite la bonne voiture.
+Critères d'acceptation :
+- Des pastilles filtrent : particuliers ou agences, remise à l'aéroport, espèces acceptées, boîte, catégorie, bonnes affaires.
+- Un tri propose : prix croissant, meilleure note, plus proche.
+- Les filtres se combinent et le nombre de résultats se met à jour.
+Dépend de : US09*
+Règles de gestion et modèle de données : voir le dossier Projet · YallaDrive.","Medium","yalladrive","dev-B","j2-matin","3600","4"
+"17","Story","US11 · Consulter la fiche d'une voiture","En tant que client, je veux voir tout ce qui compte sur une voiture, afin de décider en confiance.
+Critères d'acceptation :
+- La fiche montre les photos, le badge de marché avec la médiane de la catégorie, le loueur (nom affiché, particulier ou agence, note, nombre d'avis), les caractéristiques, l'assurance, la caution, les équipements, le message du loueur et les options de remise.
+- Le prix total pour les dates choisies est affiché ; le bouton « Réserver » reste visible en bas de l'écran.
+- Le téléphone du loueur n'apparaît pas (RG13).
+Dépend de : US08, US09
+Règles de gestion et modèle de données : voir le dossier Projet · YallaDrive.","High","yalladrive","dev-A","j2-matin","7200","4"
+"18","Story","US12 · Trouver les voitures autour de moi","En tant que client, je veux voir les voitures proches de moi, afin de ne pas traverser la ville.
+Critères d'acceptation :
+- Avec l'accord du client, le téléphone donne sa position ; sinon, il saisit une ville.
+- Un curseur règle le rayon de 2 à 300 km ; la liste se met à jour, triée par distance, avec la distance de chaque voiture (RG16).
+- Étant donné aucune voiture dans le rayon, alors un bouton propose d'élargir le rayon.
+Dépend de : US03
+Règles de gestion et modèle de données : voir le dossier Projet · YallaDrive.","Medium","yalladrive","dev-C","j3-matin","5400","4"
+"19","Story","US13 · Calculer le prix d'une réservation","Critères d'acceptation :
+- Une seule fonction quote() dans la base calcule tous les montants de RG10 ; l'application et le back-office n'en utilisent pas d'autre.
+- L'exemple de RG10 donne exactement 18 200 DA de total et 4 325 DA d'acompte ; ce test est écrit et passe.
+- Les montants sont recalculés côté serveur à l'enregistrement de la réservation, jamais repris de l'interface.
+Dépend de : US03
+Règles de gestion et modèle de données : voir le dossier Projet · YallaDrive.","High","yalladrive","dev-C","j2-matin","5400","5"
+"20","Story","US14 · Demander une réservation","En tant que client, je veux envoyer une demande de location, afin de réserver la voiture.
+Critères d'acceptation :
+- Le client choisit ses dates, la remise (chez le loueur ou à l'aéroport si proposée), les équipements et le mode de paiement (carte ou espèces si le loueur les accepte, RG11).
+- Un récapitulatif détaille chaque montant calculé par quote() avant l'envoi.
+- Étant donné un client dont le dossier n'est pas vérifié, alors l'envoi est bloqué et un lien mène à ses documents (RG12).
+- Les dates qui chevauchent une réservation acceptée ou en cours sont refusées (RG09).
+- La demande envoyée apparaît dans « Mes réservations » avec le statut « En attente ».
+Dépend de : US11, US13
+Règles de gestion et modèle de données : voir le dossier Projet · YallaDrive.","High","yalladrive","dev-A","j2-aprem","9000","5"
+"21","Story","US15 · Gérer les demandes côté loueur","En tant que loueur, je veux traiter mes demandes, afin de louer à des clients fiables.
+Critères d'acceptation :
+- « Mes demandes » liste les réservations de ses voitures, avec les dates, le montant net pour lui et la note du client (ou « Nouveau »).
+- Le loueur accepte ou refuse une demande en attente, après confirmation (RG12).
+- Après acceptation, chacun voit le téléphone de l'autre et un bouton « Écrire sur WhatsApp » avec un message prérempli (RG13).
+- Le loueur démarre une location acceptée (clés remises), puis la clôture (voiture rendue).
+Dépend de : US03, US14*
+Règles de gestion et modèle de données : voir le dossier Projet · YallaDrive.","High","yalladrive","dev-B","j2-matin","9000","5"
+"22","Story","US16 · Simuler le paiement de l'acompte","Exercice de formation : aucun argent réel n'est débité.
+Critères d'acceptation :
+- En mode carte, un écran « Paiement de test » affiche l'acompte et un bandeau « Simulation : aucun argent n'est débité » ; le bouton Payer enregistre un paiement réussi (RG11).
+- La demande n'est envoyée au loueur qu'une fois l'acompte payé.
+- En mode espèces, le récapitulatif rappelle que tout est payé au loueur à la remise des clés.
+- Si le loueur refuse, le paiement passe « remboursé (simulation) ».
+Dépend de : US13, US14*
+Règles de gestion et modèle de données : voir le dossier Projet · YallaDrive.","High","yalladrive","dev-B","j2-aprem","3600","5"
+"23","Story","US17 · Recevoir les demandes et les réponses en direct","En tant que loueur ou client, je veux voir les changements sans recharger, afin de répondre vite.
+Critères d'acceptation :
+- Quand une demande arrive, le loueur la voit dans sa liste en moins de 5 secondes, sans recharger, avec un badge sur le menu.
+- Quand le loueur accepte ou refuse, le client voit le nouveau statut de la même façon.
+- Si le temps réel n'est pas prêt, un bouton « Actualiser » sert de solution de repli pour la démo.
+Dépend de : US14, US15
+Règles de gestion et modèle de données : voir le dossier Projet · YallaDrive.","Medium","yalladrive","dev-B","j3-matin","5400","5"
+"24","Story","US18 · Se noter après la location","En tant que client ou loueur, je veux noter l'autre partie, afin d'aider les prochains.
+Critères d'acceptation :
+- Sur une location terminée, le client note le loueur et la voiture, le loueur note le client, chacun une seule fois (RG14).
+- La note va de 1 à 5 étoiles, avec un commentaire facultatif de 300 caractères au plus.
+- Les moyennes se mettent à jour sur la fiche, les résultats et « Mes demandes ».
+Dépend de : US15
+Règles de gestion et modèle de données : voir le dossier Projet · YallaDrive.","High","yalladrive","dev-B","j2-aprem","5400","6"
+"25","Story","US19 · Données de démo, finitions et répétition","Toute l'équipe participe à la répétition.
+Critères d'acceptation :
+- Toutes les pages s'utilisent sur un écran de 375 px de large, sans défilement horizontal ; chaque photo a un texte alternatif.
+- Les comptes du scénario (Lina, Karim, Nadir, Sofia) existent avec des données fictives.
+- Le scénario est joué une fois en entier sur le lien en ligne avant la présentation, et enregistré en vidéo comme plan B.
+Dépend de : toutes les autres
+Règles de gestion et modèle de données : voir le dossier Projet · YallaDrive.","High","yalladrive","dev-A","j3-matin","3600","6"
+"26","Story","US20 · Passer l'interface en arabe","Lot 2 (si le temps le permet).
+En tant qu'utilisateur arabophone, je veux l'interface en arabe, afin de l'utiliser dans ma langue.
+Critères d'acceptation :
+- Un sélecteur FR / AR est visible sur chaque page ; le choix est retenu.
+- En arabe, toute l'interface passe de droite à gauche, avec la police Noto Kufi Arabic.
+- Les nombres, les prix et les numéros restent lisibles et dans le bon sens.
+Dépend de : US19
+Règles de gestion et modèle de données : voir le dossier Projet · YallaDrive.","Low","yalladrive","dev-A","lot-2","10800","1"
+"27","Story","US21 · Annuler sa demande de réservation","Lot 2 (si le temps le permet).
+En tant que client, je veux annuler ma demande, afin de changer d'avis avant la remise des clés.
+Critères d'acceptation :
+- Le client annule une réservation en attente ou acceptée, après confirmation.
+- L'acompte passe « remboursé (simulation) » et le loueur voit la réservation annulée.
+Dépend de : US14, US16
+Règles de gestion et modèle de données : voir le dossier Projet · YallaDrive.","Low","yalladrive","dev-A","lot-2","3600","5"
+"28","Story","US22 · Voir les voitures sur une carte","Lot 2 (si le temps le permet).
+Critères d'acceptation :
+- « Autour de moi » montre une carte OpenStreetMap (Leaflet) avec un repère par voiture, à sa position floutée (RG16).
+- Un clic sur un repère ouvre un aperçu de la voiture et un lien vers sa fiche.
+Dépend de : US12
+Règles de gestion et modèle de données : voir le dossier Projet · YallaDrive.","Low","yalladrive","dev-C","lot-2","7200","4"
+"29","Story","US23 · Simuler le code SMS à l'inscription","Lot 2 (si le temps le permet).
+Exercice de formation : aucun SMS n'est envoyé.
+Critères d'acceptation :
+- Après l'inscription, un écran « Entrez le code reçu » affiche un code fixe et un bandeau « Simulation : aucun SMS n'est envoyé ».
+- Avec le bon code, l'utilisateur arrive sur son accueil ; avec un mauvais code, un message d'erreur s'affiche.
+Dépend de : US04
+Règles de gestion et modèle de données : voir le dossier Projet · YallaDrive.","Low","yalladrive","dev-A","lot-2","3600","2"
+"30","Story","US24 · Rendre l'application installable (PWA)","Lot 2 (si le temps le permet).
+En tant qu'utilisateur, je veux ajouter YallaDrive à l'écran d'accueil, afin de l'ouvrir comme une application.
+Critères d'acceptation :
+- L'application peut être ajoutée à l'écran d'accueil avec le nom et l'icône YallaDrive.
+- Elle s'ouvre en plein écran et fonctionne toujours depuis le lien de démo.
+Dépend de : US19
+Règles de gestion et modèle de données : voir le dossier Projet · YallaDrive.","Low","yalladrive","dev-B","lot-2","3600","6"
+"31","Story","US25 · Proposer les wilayas proches","Lot 2 (si le temps le permet).
+Critères d'acceptation :
+- Quand un lieu n'a aucune voiture en ligne, les trois wilayas les plus proches qui en ont sont proposées, avec leur distance et leur nombre de voitures.
+Dépend de : US09
+Règles de gestion et modèle de données : voir le dossier Projet · YallaDrive.","Low","yalladrive","dev-C","lot-2","3600","4"
+"32","Story","US26 · Livraison à une adresse et aller simple","Lot 2 (si le temps le permet).
+Critères d'acceptation :
+- Le loueur fixe un tarif de livraison par trajet et un tarif par km pour l'aller simple.
+- quote() ajoute la livraison, et l'aller simple = distance entre chefs-lieux × 1,25 arrondie à 10 km × tarif, arrondi à 100 DA (350 km × 25 DA = 8 800 DA).
+Dépend de : US13, US14
+Règles de gestion et modèle de données : voir le dossier Projet · YallaDrive.","Low","yalladrive","dev-B","lot-2","7200","5"
+"33","Story","US27 · Tableau de bord admin et suspension d'un compte","Lot 2 (si le temps le permet).
+Critères d'acceptation :
+- Le back-office affiche le total des commissions et des frais, et la liste des réservations.
+- L'admin suspend un compte : ses annonces disparaissent de la recherche et il ne peut plus réserver.
+Dépend de : US06
+Règles de gestion et modèle de données : voir le dossier Projet · YallaDrive.","Low","yalladrive","dev-C","lot-2","5400","2"
