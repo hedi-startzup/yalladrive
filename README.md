@@ -18,7 +18,7 @@ https://umcvjhtszsxfuzbvmivy.supabase.co (adresse publique, déjà dans `.env.ex
 
 ## Stack
 
-React + Vite + Tailwind CSS · Supabase (Auth, Postgres + RLS, Storage, Realtime) · Vercel · GitHub Actions.
+React + Vite + TypeScript + Tailwind CSS · Supabase (Auth, Postgres + RLS, Storage, Realtime) · Vercel · GitHub Actions.
 
 ## Démarrer (US01)
 

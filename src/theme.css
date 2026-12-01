@@ -1,0 +1,15 @@
+/* Thème YallaDrive : la seule source des couleurs et des polices (US01).
+   Tailwind en fait des classes : bg-vert, text-vert-fonce, font-titre, font-texte… */
+@import '@fontsource/space-grotesk/600.css';
+@import '@fontsource/inter/400.css';
+@import '@fontsource/inter/600.css';
+
+@theme {
+  --color-vert: #006233;
+  --color-vert-fonce: #003D20;
+  --color-menthe: #8EE3B5;
+  --color-rouge: #D21034;
+  --color-blanc: #FFFFFF;
+  --font-titre: 'Space Grotesk', system-ui, sans-serif;
+  --font-texte: 'Inter', system-ui, sans-serif;
+}

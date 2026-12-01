@@ -8,7 +8,7 @@
 4. Passer en mode Plan, coller le texte du ticket avec ses critères d'acceptation, demander un plan. Le lire, le corriger, puis le valider.
 5. Pour un calcul (RG08, RG10) : écrire le test d’abord avec l’exemple du dossier, le voir échouer, puis écrire le code.
 6. Vérifier soi-même chaque critère d'acceptation dans le navigateur, à 375 px de large.
-7. Lancer `npm run lint && npm run test && npm run build`.
+7. Lancer `npm run lint && npm run typecheck && npm run test && npm run build`.
 8. Ouvrir la pull request avec le modèle, la lier au ticket. Un autre développeur la relit et l'approuve.
 9. Fusionner quand l'intégration continue est verte, vérifier le lien de démo, passer le ticket « En revue ». Le chef de projet le passe « Terminé ».
 
