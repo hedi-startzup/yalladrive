@@ -12,6 +12,10 @@ Place de marché de location de voitures en Algérie : des loueurs (particuliers
 | Règles pour Claude Code | `CLAUDE.md` | ce que Claude applique à chaque conversation (à compléter par l'équipe, US01) |
 | Règles de l'équipe | `CONTRIBUTING.md` | branches, pull requests, relecture, définition de « terminé » |
 
+## Projet Supabase de l'équipe
+
+https://umcvjhtszsxfuzbvmivy.supabase.co (adresse publique, déjà dans `.env.example`). Accès au tableau de bord : sur invitation du formateur.
+
 ## Stack
 
 React + Vite + Tailwind CSS · Supabase (Auth, Postgres + RLS, Storage, Realtime) · Vercel · GitHub Actions.
@@ -22,7 +26,7 @@ Le squelette de l'application n'existe pas encore : il est créé par la story U
 
 ```bash
 npm install
-cp .env.example .env    # puis renseigner l'adresse et la clé publique du projet Supabase de l'équipe
+cp .env.example .env    # l'adresse est déjà remplie ; ajouter la clé publique du projet
 npm run dev             # http://localhost:5173
 ```
 
