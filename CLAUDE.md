@@ -5,13 +5,14 @@ Place de marché de location de voitures en Algérie : un client trouve une voit
 Les règles viennent de `docs/Projet YallaDrive - dossier hackathon.pdf` (RG01 à RG16, modèle de données). En cas de doute sur une règle, demander plutôt que deviner.
 
 ## Stack
-- React avec Vite, Tailwind CSS. Couleurs, polices et nom dans un seul fichier de thème.
+- TypeScript strict, React avec Vite, Tailwind CSS. Couleurs, polices et nom dans `src/theme.css` ; libellés dans `src/textes.ts`.
+- Tests : Vitest et Testing Library (`npm run test`).
 - Supabase : Auth par e-mail, Postgres avec RLS, Storage (photos-vehicules public, documents privé), Realtime sur reservations.
 - Déploiement : Vercel ; intégration continue : GitHub Actions.
 
 ## Commandes
 - `npm run dev` : lancer l'application.
-- `npm run lint && npm run test && npm run build` : avant chaque pull request.
+- `npm run lint && npm run typecheck && npm run test && npm run build` : avant chaque pull request.
 - Le schéma de la base est dans `supabase/schema.sql` : toute modification passe par ce fichier et par une pull request relue par Dev C.
 
 ## Architecture : les règles qui ne se discutent pas
