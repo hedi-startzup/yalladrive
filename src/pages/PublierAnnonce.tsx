@@ -31,8 +31,10 @@ function remplir(modele: string, valeurs: Record<string, string | number>): stri
   return modele.replace(/\{(\w+)\}/g, (_, cle: string) => String(valeurs[cle] ?? ''))
 }
 
+// Champs en nombres entiers : on ne garde que les chiffres (une lettre tapée ne donne jamais « NaN »).
 function enNombre(valeur: string): number | null {
-  return valeur.trim() === '' ? null : Number(valeur)
+  const chiffres = valeur.replace(/\D/g, '')
+  return chiffres === '' ? null : Number(chiffres)
 }
 
 const classeChamp =

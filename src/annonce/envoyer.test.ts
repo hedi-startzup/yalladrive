@@ -21,9 +21,11 @@ const clio: Brouillon = {
   immatriculation: '12345 121 16',
 }
 
+const alger = { lat: 36.7538, lng: 3.0588 }
+
 describe('versLigneVehicule', () => {
-  it('reprend les colonnes du modèle de données, sans statut', () => {
-    expect(versLigneVehicule(clio, 'loueur-1')).toEqual({
+  it('reprend les colonnes de supabase/schema.sql, sans statut', () => {
+    expect(versLigneVehicule(clio, 'loueur-1', alger)).toEqual({
       loueur_id: 'loueur-1',
       marque: 'Renault',
       modele: 'Clio',
@@ -32,8 +34,10 @@ describe('versLigneVehicule', () => {
       carburant: 'essence',
       boite: 'manuelle',
       places: 5,
-      wilaya: '16',
+      wilaya: 16,
       ville: 'Hydra',
+      lat: 36.7538,
+      lng: 3.0588,
       prix_jour: 4500,
       caution: 30000,
       assurance: 'partenaire',
@@ -44,7 +48,7 @@ describe('versLigneVehicule', () => {
   })
 
   it("n'envoie jamais le statut : c'est la base qui pose « en_verification »", () => {
-    expect(versLigneVehicule(clio, 'loueur-1')).not.toHaveProperty('statut')
+    expect(versLigneVehicule(clio, 'loueur-1', alger)).not.toHaveProperty('statut')
   })
 })
 
@@ -58,8 +62,8 @@ describe('lignesEquipements', () => {
 })
 
 describe('chemins de stockage', () => {
-  it('range les fichiers par loueur puis par véhicule', () => {
-    expect(cheminPhoto('loueur-1', 'v-1', 'av34')).toBe('loueur-1/v-1/av34.webp')
+  it('range les photos par véhicule et les documents par loueur (règles du stockage)', () => {
+    expect(cheminPhoto('v-1', 'av34')).toBe('v-1/av34.webp')
     expect(cheminDocument('loueur-1', 'v-1', 'cg')).toBe('loueur-1/vehicules/v-1/cg.webp')
   })
 })
@@ -77,6 +81,15 @@ function fausseBase(options: { utilisateur?: string | null; echecTable?: string;
       }),
     },
     from: (table: string) => ({
+      select: () => ({
+        eq: (_colonne: string, code: number) => ({
+          single: async () => {
+            appels.push({ action: 'select', cible: table, donnees: code })
+            const r = reponse(table)
+            return r.error ? { data: null, ...r } : { data: { lat: '36.753800', lng: '3.058800' }, error: null }
+          },
+        }),
+      }),
       insert: (donnees: unknown) => {
         appels.push({ action: 'insert', cible: table, donnees })
         const r = reponse(table)
@@ -123,6 +136,25 @@ describe('envoyerAnnonce', () => {
     expect(appels.filter((a) => a.action === 'insert').map((a) => a.cible)).toEqual([
       'vehicules', 'vehicule_photos', 'vehicule_documents', 'vehicule_equipements',
     ])
+  })
+
+  it('place la voiture sur la position de sa wilaya, en nombres', async () => {
+    const { client, appels } = fausseBase()
+    await envoyerAnnonce(annonceComplete, client)
+    expect(appels[0]).toEqual({ action: 'select', cible: 'wilayas', donnees: 16 })
+    expect(appels.find((a) => a.cible === 'vehicules')?.donnees).toMatchObject({ wilaya: 16, lat: 36.7538, lng: 3.0588 })
+  })
+
+  it("range les photos sous l'identifiant du véhicule", async () => {
+    const { client, appels } = fausseBase()
+    await envoyerAnnonce(annonceComplete, client)
+    expect(appels.find((a) => a.action === 'upload' && a.cible === 'photos-vehicules')?.donnees).toBe('v-1/av34.webp')
+  })
+
+  it("s'arrête sans rien créer si la wilaya est introuvable", async () => {
+    const { client, appels } = fausseBase({ echecTable: 'wilayas' })
+    await expect(envoyerAnnonce(annonceComplete, client)).rejects.toMatchObject({ raison: 'echec' })
+    expect(appels.filter((a) => a.action !== 'select')).toEqual([])
   })
 
   it('refuse sans loueur connecté, sans rien écrire', async () => {

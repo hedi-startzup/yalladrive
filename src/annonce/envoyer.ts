@@ -2,8 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase.ts'
 import type { Brouillon, EmplacementPhoto, TypeDocument } from './validation.ts'
 
-// Noms des tables, colonnes et espaces de stockage : ceux du modèle de données du dossier (page 17).
-// À aligner avec supabase/schema.sql dès que US02 (YAL-12) est fusionné.
+// Noms des tables, colonnes et espaces de stockage : ceux de supabase/schema.sql (US02, YAL-12).
 const BUCKET_PHOTOS = 'photos-vehicules' // lecture publique
 const BUCKET_DOCUMENTS = 'documents' // privé (RG04)
 
@@ -23,8 +22,11 @@ export class ErreurEnvoi extends Error {
   }
 }
 
+export type Position = { lat: number; lng: number }
+
 // Le statut n'est jamais envoyé : la base pose « en_verification » à la création (RG05).
-export function versLigneVehicule(b: Brouillon, loueurId: string) {
+// La position est celle de la wilaya ; la base la floute à ± 500 m (RG16).
+export function versLigneVehicule(b: Brouillon, loueurId: string, position: Position) {
   return {
     loueur_id: loueurId,
     marque: b.marque,
@@ -34,8 +36,10 @@ export function versLigneVehicule(b: Brouillon, loueurId: string) {
     carburant: b.carburant,
     boite: b.boite,
     places: b.places,
-    wilaya: b.wilaya,
+    wilaya: Number(b.wilaya),
     ville: b.ville.trim(),
+    lat: position.lat,
+    lng: position.lng,
     prix_jour: b.prixJour,
     caution: b.caution,
     assurance: b.assurance,
@@ -49,8 +53,8 @@ export function lignesEquipements(equipements: Brouillon['equipements'], vehicul
   return Object.entries(equipements).map(([code, prix]) => ({ vehicule_id: vehiculeId, code, prix_jour: prix ?? 0 }))
 }
 
-export const cheminPhoto = (loueurId: string, vehiculeId: string, emplacement: EmplacementPhoto) =>
-  `${loueurId}/${vehiculeId}/${emplacement}.webp`
+// Le premier dossier désigne le propriétaire : le véhicule pour les photos, le loueur pour les documents.
+export const cheminPhoto = (vehiculeId: string, emplacement: EmplacementPhoto) => `${vehiculeId}/${emplacement}.webp`
 
 export const cheminDocument = (loueurId: string, vehiculeId: string, type: TypeDocument) =>
   `${loueurId}/vehicules/${vehiculeId}/${type}.webp`
@@ -74,9 +78,17 @@ export async function envoyerAnnonce(annonce: AnnonceAEnvoyer, client: SupabaseC
   if (erreurSession || !session.user) throw new ErreurEnvoi('non_connecte', 'Aucun loueur connecté')
   const loueurId = session.user.id
 
+  const { data: wilaya, error: erreurWilaya } = await client
+    .from('wilayas')
+    .select('lat, lng')
+    .eq('code', Number(annonce.brouillon.wilaya))
+    .single()
+  if (erreurWilaya || !wilaya) throw echec('wilayas', erreurWilaya ?? {})
+  const position = { lat: Number(wilaya.lat), lng: Number(wilaya.lng) }
+
   const { data: vehicule, error: erreurVehicule } = await client
     .from('vehicules')
-    .insert(versLigneVehicule(annonce.brouillon, loueurId))
+    .insert(versLigneVehicule(annonce.brouillon, loueurId, position))
     .select('id')
     .single()
   if (erreurVehicule || !vehicule) throw echec('vehicules', erreurVehicule ?? {})
@@ -86,7 +98,7 @@ export async function envoyerAnnonce(annonce: AnnonceAEnvoyer, client: SupabaseC
   try {
     const photos = Object.entries(annonce.photos) as [EmplacementPhoto, Blob][]
     for (const [emplacement, blob] of photos) {
-      const chemin = cheminPhoto(loueurId, vehiculeId, emplacement)
+      const chemin = cheminPhoto(vehiculeId, emplacement)
       const { error } = await client.storage.from(BUCKET_PHOTOS).upload(chemin, blob, { contentType: 'image/webp', upsert: true })
       if (error) throw echec('photos', error)
       fichiersEnvoyes.push({ bucket: BUCKET_PHOTOS, chemin })
@@ -101,7 +113,7 @@ export async function envoyerAnnonce(annonce: AnnonceAEnvoyer, client: SupabaseC
     }
 
     const { error: erreurPhotos } = await client.from('vehicule_photos').insert(
-      photos.map(([emplacement]) => ({ vehicule_id: vehiculeId, emplacement, chemin: cheminPhoto(loueurId, vehiculeId, emplacement) })),
+      photos.map(([emplacement]) => ({ vehicule_id: vehiculeId, emplacement, chemin: cheminPhoto(vehiculeId, emplacement) })),
     )
     if (erreurPhotos) throw echec('vehicule_photos', erreurPhotos)
 
