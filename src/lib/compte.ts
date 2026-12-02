@@ -4,7 +4,7 @@ import { textes } from '../textes.ts'
 
 // US04 · S'inscrire et se connecter (RG01, RG02).
 // Les informations d'inscription partent avec le compte Supabase (user_metadata).
-// Côté base, le déclencheur d'inscription (voir docs/decisions/0001-inscription.md)
+// Côté base, le déclencheur creer_profil() de supabase/schema.sql (US02)
 // les recopie dans profiles, contacts, clients et loueurs, et refuse un
 // téléphone hors RG02 : l'interface affiche, la base décide.
 
@@ -38,7 +38,7 @@ export async function inscrire(i: Inscription): Promise<ResultatInscription> {
         telephone: i.telephone,
         est_client: i.estClient,
         est_loueur: i.estLoueur,
-        loueur_type: i.estLoueur ? i.typeLoueur : null,
+        type_loueur: i.estLoueur ? i.typeLoueur : null,
         accepte_especes: i.estLoueur ? i.accepteEspeces : null,
       },
     },
