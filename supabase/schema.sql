@@ -1001,4 +1001,197 @@ create policy "chacun supprime ses documents" on storage.objects
 
 alter publication supabase_realtime add table public.reservations;
 
+
+-- -----------------------------------------------------------------------------
+-- 10. Recherche (US09, YAL-19)
+-- Les visiteurs ne lisent ni les réservations ni les loueurs : la recherche passe
+-- par des fonctions SECURITY DEFINER qui filtrent elles-mêmes (annonces en_ligne
+-- d'un loueur vérifié, RG05) et ne renvoient que des colonnes publiques.
+-- -----------------------------------------------------------------------------
+
+-- RG15 : comparaison sans accents ni casse. Les apostrophes et tirets comptent
+-- comme des espaces ; en arabe, les voyelles courtes et le tatouil sont ignorés
+-- et les formes d'alif sont confondues.
+create or replace function public.normaliser_lieu(texte text)
+returns text
+language sql
+immutable
+set search_path = ''
+as $$
+  select trim(regexp_replace(
+    regexp_replace(
+      translate(lower(coalesce(texte, '')),
+                'àâäáãåçéèêëíìîïñóòôöõúùûüýÿأإآ',
+                'aaaaaaceeeeiiiinooooouuuuyyااا'),
+      '[ً-ْٰـ]', '', 'g'),
+    '[\s''’-]+', ' ', 'g'));
+$$;
+
+-- Annonces visibles dans la recherche pour un lieu : une wilaya (p_type
+-- 'wilaya', p_id = code), une ville ou un quartier (même wilaya et même nom de
+-- ville), ou un aéroport (même wilaya, remise à l'aéroport proposée).
+-- Usage interne : elle renvoie toutes les colonnes, donc personne ne l'appelle.
+create or replace function public.vehicules_du_lieu(p_type text, p_id bigint)
+returns setof public.vehicules
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select v.*
+  from public.vehicules v
+  where v.statut = 'en_ligne'
+    and public.loueur_verifie(v.loueur_id)
+    and case
+      when p_type = 'wilaya' then v.wilaya = p_id
+      else exists (
+        select 1 from public.lieux l
+        where l.id = p_id
+          and l.type = p_type
+          and v.wilaya = l.wilaya_code
+          and (
+            (l.type = 'aeroport' and v.aeroport)
+            or (l.type <> 'aeroport'
+                and public.normaliser_lieu(v.ville) in (public.normaliser_lieu(l.nom_fr),
+                                                        public.normaliser_lieu(l.nom_ar)))
+          )
+      )
+    end;
+$$;
+
+-- RG09 : disponible si aucune réservation acceptee ou en_cours ne chevauche les
+-- dates. Le jour du retour peut être le jour de départ du client suivant.
+-- Ne révèle qu'un oui ou un non, jamais la réservation.
+create or replace function public.voiture_disponible(p_vehicule_id uuid, p_depart date, p_retour date)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select not exists (
+    select 1 from public.reservations r
+    where r.vehicule_id = p_vehicule_id
+      and r.statut in ('acceptee', 'en_cours')
+      and daterange(r.depart, r.retour, '[)') && daterange(p_depart, p_retour, '[)')
+  );
+$$;
+
+-- RG15 : suggestions de lieux (wilayas, villes, quartiers, aéroports) avec le
+-- nombre de voitures en ligne. D'abord la correspondance exacte (nom FR, nom AR
+-- ou code wilaya), puis le début d'un mot, puis le contenu. « hyd » → Hydra.
+create or replace function public.suggerer_lieux(saisie text)
+returns table (
+  type         text,
+  id           bigint,
+  nom_fr       text,
+  nom_ar       text,
+  wilaya_code  smallint,
+  wilaya_nom   text,
+  voitures     integer
+)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  with q as (
+    select public.normaliser_lieu(saisie) as t
+  ),
+  candidats as (
+    select 'wilaya'::text as type, w.code::bigint as id, w.nom_fr, w.nom_ar,
+           w.code as wilaya_code, w.nom_fr as wilaya_nom, w.code::text as code
+    from public.wilayas w
+    union all
+    select l.type, l.id, l.nom_fr, l.nom_ar, l.wilaya_code, w.nom_fr, null::text
+    from public.lieux l
+    join public.wilayas w on w.code = l.wilaya_code
+  ),
+  classes as (
+    select c.*,
+      case
+        when public.normaliser_lieu(c.nom_fr) = q.t
+          or public.normaliser_lieu(c.nom_ar) = q.t
+          or (c.code is not null and ltrim(q.t, '0') = c.code) then 0
+        when strpos(' ' || public.normaliser_lieu(c.nom_fr), ' ' || q.t) > 0
+          or strpos(' ' || public.normaliser_lieu(c.nom_ar), ' ' || q.t) > 0 then 1
+        when strpos(public.normaliser_lieu(c.nom_fr), q.t) > 0
+          or strpos(public.normaliser_lieu(c.nom_ar), q.t) > 0 then 2
+      end as rang
+    from candidats c, q
+    where q.t <> ''
+  )
+  select c.type, c.id, c.nom_fr, c.nom_ar, c.wilaya_code, c.wilaya_nom,
+         (select count(*)::int from public.vehicules_du_lieu(c.type, c.id)) as voitures
+  from classes c
+  where c.rang is not null
+  order by c.rang, voitures desc, c.nom_fr
+  limit 8;
+$$;
+
+-- US09 : voitures en ligne d'un lieu, disponibles sur les dates (RG09), avec ce
+-- qu'affiche une carte de résultat. Les montants ne sont jamais calculés ici :
+--   badge  : à brancher sur market() quand US08 (YAL-18) sera fusionnée ;
+--   total  : à brancher sur quote() quand US13 (YAL-23) sera fusionnée.
+-- D'ici là, ces deux colonnes valent null et l'interface ne les affiche pas.
+create or replace function public.rechercher_voitures(p_type text, p_id bigint, p_depart date, p_retour date)
+returns table (
+  id           uuid,
+  marque       text,
+  modele       text,
+  annee        smallint,
+  categorie    text,
+  boite        text,
+  places       smallint,
+  ville        text,
+  wilaya       smallint,
+  prix_jour    integer,
+  photo        text,
+  loueur_nom   text,
+  loueur_type  text,
+  note         numeric,
+  avis         integer,
+  jours        integer,
+  badge        text,
+  total        integer
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+#variable_conflict use_column
+begin
+  -- RG09 : le départ n'est pas dans le passé, le retour est après le départ.
+  if p_depart is null or p_retour is null or p_depart < current_date or p_retour <= p_depart then
+    raise exception 'Dates invalides : le départ ne peut pas être passé et le retour doit suivre le départ.'
+      using errcode = 'check_violation';
+  end if;
+
+  return query
+  select v.id, v.marque, v.modele, v.annee, v.categorie, v.boite, v.places, v.ville, v.wilaya,
+         v.prix_jour,
+         (select p.chemin from public.vehicule_photos p
+           where p.vehicule_id = v.id
+           order by (p.emplacement = 'av34') desc, p.emplacement
+           limit 1),
+         l.nom_affiche, l.type,
+         n.moyenne, coalesce(n.nombre, 0),
+         p_retour - p_depart,
+         null::text,
+         null::integer
+  from public.vehicules_du_lieu(p_type, p_id) v
+  join public.loueurs l on l.user_id = v.loueur_id
+  left join public.notes_moyennes n on n.cible = 'loueur' and n.cible_id = v.loueur_id
+  where public.voiture_disponible(v.id, p_depart, p_retour)
+  order by v.prix_jour, v.id;
+end;
+$$;
+
+revoke execute on function public.vehicules_du_lieu(text, bigint) from public, anon, authenticated;
+grant execute on function public.normaliser_lieu(text) to anon, authenticated;
+grant execute on function public.voiture_disponible(uuid, date, date) to anon, authenticated;
+grant execute on function public.suggerer_lieux(text) to anon, authenticated;
+grant execute on function public.rechercher_voitures(text, bigint, date, date) to anon, authenticated;
+
 commit;

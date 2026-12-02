@@ -146,5 +146,45 @@ export const textes = {
       "en_ligne": "En ligne",
       "refusee": "Refusée"
     }
+  },
+
+  // US09 · Rechercher une voiture par lieu et par dates
+  "recherche": {
+    "titre": "Trouver une voiture",
+    "lieu": "Où ?",
+    "aideLieu": "Wilaya, ville, quartier ou aéroport. Ex. hyd pour Hydra.",
+    "depart": "Départ",
+    "retour": "Retour",
+    "rechercher": "Rechercher",
+    "suggestionsChargement": "Recherche des lieux…",
+    "suggestionsVide": "Aucun lieu ne correspond.",
+    "suggestionsErreur": "Les lieux n’ont pas pu être chargés. Réessayez.",
+    "voitures": { "zero": "aucune voiture", "une": "1 voiture", "plusieurs": "{n} voitures" },
+    "types": { "wilaya": "Wilaya", "ville": "Ville", "quartier": "Quartier", "aeroport": "Aéroport" },
+    "chargement": "Recherche des voitures disponibles…",
+    "resultats": { "une": "1 voiture disponible", "plusieurs": "{n} voitures disponibles" },
+    "vide": "Aucune voiture disponible à {lieu} du {depart} au {retour}. Essayez d’autres dates ou un lieu voisin.",
+    "erreur": "La recherche n’a pas abouti. Vérifiez votre connexion et réessayez.",
+    "baseAbsente": "La recherche sera disponible dès que la base de données sera à jour.",
+    "reessayer": "Réessayer",
+    "parJour": "DA / jour",
+    "totalPour": "Total pour {n} jours : {montant} DA",
+    "totalPourUn": "Total pour 1 jour : {montant} DA",
+    "nouveau": "Nouveau",
+    "avis": { "un": "1 avis", "plusieurs": "{n} avis" },
+    "particulier": "Particulier",
+    "agence": "Agence",
+    "photoAbsente": "Pas de photo",
+    "badges": {
+      "bonne_affaire": "Bonne affaire",
+      "prix_marche": "Prix du marché",
+      "au_dessus": "Au-dessus du marché"
+    },
+    "erreurs": {
+      "lieu": "Choisissez un lieu dans la liste.",
+      "dates": "Choisissez vos dates de départ et de retour.",
+      "departPasse": "Le départ ne peut pas être dans le passé.",
+      "retourAvantDepart": "Le retour doit être au moins un jour après le départ."
+    }
   }
 } as const

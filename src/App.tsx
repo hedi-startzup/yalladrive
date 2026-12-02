@@ -7,6 +7,7 @@ import { useSession } from './lib/useSession.ts'
 import { textes } from './textes.ts'
 import PublierAnnonce from './pages/PublierAnnonce.tsx'
 import MesAnnonces from './pages/MesAnnonces.tsx'
+import Rechercher from './pages/Rechercher.tsx'
 
 // Navigation provisoire par ancre (#publier) en attendant le routeur choisi par l'équipe.
 function useAncre(): string {
@@ -25,6 +26,7 @@ export default function App() {
   const ancre = useAncre()
   if (ancre === '#publier') return <PublierAnnonce />
   if (ancre === '#mes-annonces') return <MesAnnonces />
+  if (ancre === '#catalogue') return <Rechercher />
   return <Compte />
 }
 
