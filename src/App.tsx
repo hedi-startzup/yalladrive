@@ -1,32 +1,84 @@
+import { useState } from 'react'
+import { Bouton, MessageErreur } from './composants/Formulaire.tsx'
+import AccueilConnecte from './ecrans/AccueilConnecte.tsx'
+import Connexion from './ecrans/Connexion.tsx'
+import Inscription from './ecrans/Inscription.tsx'
+import { useSession } from './lib/useSession.ts'
 import { textes } from './textes.ts'
 
+type Vue = 'accueil' | 'connexion' | 'inscription'
+
 export default function App() {
+  const session = useSession()
+  const [vue, setVue] = useState<Vue>('accueil')
+  const [information, setInformation] = useState<string | null>(null)
+
+  function aller(v: Vue) {
+    setInformation(null)
+    setVue(v)
+  }
+
+  let contenu
+  if (session.etat === 'chargement') {
+    contenu = <p role="status">{textes.chargement}</p>
+  } else if (session.etat === 'erreur') {
+    contenu = <MessageErreur>{textes.erreurConfiguration}</MessageErreur>
+  } else if (session.etat === 'connecte') {
+    contenu = <AccueilConnecte session={session.session} apresDeconnexion={() => aller('connexion')} />
+  } else if (vue === 'connexion') {
+    contenu = <Connexion versInscription={() => aller('inscription')} information={information} />
+  } else if (vue === 'inscription') {
+    contenu = (
+      <Inscription
+        versConnexion={() => aller('connexion')}
+        emailAConfirmer={() => {
+          setVue('connexion')
+          setInformation(textes.compte.verifierEmail)
+        }}
+      />
+    )
+  } else {
+    contenu = <AccueilVisiteur versConnexion={() => aller('connexion')} versInscription={() => aller('inscription')} />
+  }
+
   return (
     <div className="min-h-dvh flex flex-col">
       <header className="px-5 py-4 bg-vert text-blanc">
         <span className="font-titre text-xl font-semibold">{textes.nom}</span>
       </header>
-      <main className="flex-1 px-5 py-10 max-w-xl w-full mx-auto">
-        <h1 className="font-titre text-4xl font-semibold text-vert-fonce">{textes.nom}</h1>
-        <p className="mt-3 text-lg">{textes.promesse}</p>
-        <ol className="mt-8 space-y-3">
-          {textes.etapes.map((etape, i) => (
-            <li key={etape} className="flex items-center gap-3">
-              <span aria-hidden="true" className="grid place-items-center size-8 rounded-full bg-menthe text-vert-fonce font-semibold">
-                {i + 1}
-              </span>
-              {etape}
-            </li>
-          ))}
-        </ol>
+      <main className="flex-1 px-5 py-10 max-w-xl w-full mx-auto">{contenu}</main>
+      <footer className="px-5 py-4 text-sm text-vert-fonce/70">{textes.pied}</footer>
+    </div>
+  )
+}
+
+function AccueilVisiteur({ versConnexion, versInscription }: { versConnexion: () => void; versInscription: () => void }) {
+  return (
+    <>
+      <h1 className="font-titre text-4xl font-semibold text-vert-fonce">{textes.nom}</h1>
+      <p className="mt-3 text-lg">{textes.promesse}</p>
+      <ol className="mt-8 space-y-3">
+        {textes.etapes.map((etape, i) => (
+          <li key={etape} className="flex items-center gap-3">
+            <span aria-hidden="true" className="grid place-items-center size-8 rounded-full bg-menthe text-vert-fonce font-semibold">
+              {i + 1}
+            </span>
+            {etape}
+          </li>
+        ))}
+      </ol>
+      <div className="mt-10 flex flex-col gap-3">
         <a
           href="#catalogue"
-          className="mt-10 inline-flex items-center justify-center min-h-11 px-6 rounded-lg bg-vert text-blanc font-semibold"
+          className="inline-flex items-center justify-center min-h-11 px-6 rounded-lg bg-vert text-blanc font-semibold"
         >
           {textes.action}
         </a>
-      </main>
-      <footer className="px-5 py-4 text-sm text-vert-fonce/70">{textes.pied}</footer>
-    </div>
+        <Bouton onClick={versInscription}>{textes.compte.creerCompte}</Bouton>
+        <Bouton variante="lien" onClick={versConnexion}>
+          {textes.compte.seConnecter}
+        </Bouton>
+      </div>
+    </>
   )
 }
