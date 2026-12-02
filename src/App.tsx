@@ -1,6 +1,24 @@
+import { useEffect, useState } from 'react'
 import { textes } from './textes.ts'
+import PublierAnnonce from './pages/PublierAnnonce.tsx'
+import MesAnnonces from './pages/MesAnnonces.tsx'
+
+// Navigation provisoire par ancre (#publier) en attendant le routeur choisi par l'équipe.
+function useAncre(): string {
+  const [ancre, setAncre] = useState(() => window.location.hash)
+  useEffect(() => {
+    const suivre = () => setAncre(window.location.hash)
+    window.addEventListener('hashchange', suivre)
+    return () => window.removeEventListener('hashchange', suivre)
+  }, [])
+  return ancre
+}
 
 export default function App() {
+  const ancre = useAncre()
+  if (ancre === '#publier') return <PublierAnnonce />
+  if (ancre === '#mes-annonces') return <MesAnnonces />
+
   return (
     <div className="min-h-dvh flex flex-col">
       <header className="px-5 py-4 bg-vert text-blanc">
@@ -19,12 +37,20 @@ export default function App() {
             </li>
           ))}
         </ol>
-        <a
-          href="#catalogue"
-          className="mt-10 inline-flex items-center justify-center min-h-11 px-6 rounded-lg bg-vert text-blanc font-semibold"
-        >
-          {textes.action}
-        </a>
+        <div className="mt-10 flex flex-col gap-3 sm:flex-row">
+          <a
+            href="#catalogue"
+            className="inline-flex items-center justify-center min-h-11 px-6 rounded-lg bg-vert text-blanc font-semibold"
+          >
+            {textes.action}
+          </a>
+          <a
+            href="#publier"
+            className="inline-flex items-center justify-center min-h-11 px-6 rounded-lg border border-vert text-vert font-semibold"
+          >
+            {textes.publier.titre}
+          </a>
+        </div>
       </main>
       <footer className="px-5 py-4 text-sm text-vert-fonce/70">{textes.pied}</footer>
     </div>
