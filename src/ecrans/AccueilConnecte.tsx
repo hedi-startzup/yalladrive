@@ -47,6 +47,22 @@ export default function AccueilConnecte({ session, apresDeconnexion }: Props) {
       >
         {textes.action}
       </a>
+      {meta.est_loueur && (
+        <>
+          <a
+            href="#publier"
+            className="inline-flex items-center justify-center min-h-11 px-6 rounded-lg border border-vert text-vert font-semibold"
+          >
+            {textes.publier.titre}
+          </a>
+          <a
+            href="#mes-annonces"
+            className="inline-flex items-center justify-center min-h-11 px-6 rounded-lg border border-vert text-vert font-semibold"
+          >
+            {textes.mesAnnonces.titre}
+          </a>
+        </>
+      )}
       {erreur && <MessageErreur>{erreur}</MessageErreur>}
       <Bouton variante="lien" onClick={seDeconnecter} disabled={envoi}>
         {envoi ? t.envoiEnCours : t.seDeconnecter}

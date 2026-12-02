@@ -1,14 +1,35 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Bouton, MessageErreur } from './composants/Formulaire.tsx'
 import AccueilConnecte from './ecrans/AccueilConnecte.tsx'
 import Connexion from './ecrans/Connexion.tsx'
 import Inscription from './ecrans/Inscription.tsx'
 import { useSession } from './lib/useSession.ts'
 import { textes } from './textes.ts'
+import PublierAnnonce from './pages/PublierAnnonce.tsx'
+import MesAnnonces from './pages/MesAnnonces.tsx'
+
+// Navigation provisoire par ancre (#publier) en attendant le routeur choisi par l'équipe.
+function useAncre(): string {
+  const [ancre, setAncre] = useState(() => window.location.hash)
+  useEffect(() => {
+    const suivre = () => setAncre(window.location.hash)
+    window.addEventListener('hashchange', suivre)
+    return () => window.removeEventListener('hashchange', suivre)
+  }, [])
+  return ancre
+}
 
 type Vue = 'accueil' | 'connexion' | 'inscription'
 
 export default function App() {
+  const ancre = useAncre()
+  if (ancre === '#publier') return <PublierAnnonce />
+  if (ancre === '#mes-annonces') return <MesAnnonces />
+  return <Compte />
+}
+
+// US04 : accueil du visiteur, inscription, connexion et accueil connecté.
+function Compte() {
   const session = useSession()
   const [vue, setVue] = useState<Vue>('accueil')
   const [information, setInformation] = useState<string | null>(null)
@@ -73,6 +94,12 @@ function AccueilVisiteur({ versConnexion, versInscription }: { versConnexion: ()
           className="inline-flex items-center justify-center min-h-11 px-6 rounded-lg bg-vert text-blanc font-semibold"
         >
           {textes.action}
+        </a>
+        <a
+          href="#publier"
+          className="inline-flex items-center justify-center min-h-11 px-6 rounded-lg border border-vert text-vert font-semibold"
+        >
+          {textes.publier.titre}
         </a>
         <Bouton onClick={versInscription}>{textes.compte.creerCompte}</Bouton>
         <Bouton variante="lien" onClick={versConnexion}>
