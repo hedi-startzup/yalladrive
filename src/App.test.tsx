@@ -1,16 +1,190 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import App from './App.tsx'
 import { textes } from './textes.ts'
+import { creerFauxSupabase, fausseSession } from './test/fauxSupabase.ts'
+
+let faux: ReturnType<typeof creerFauxSupabase> | null
+vi.mock('./lib/supabase.ts', () => ({
+  supabase: () => {
+    if (!faux) throw new Error('configuration absente')
+    return faux
+  },
+}))
+
+const t = textes.compte
+
+function remplir(libelle: string, valeur: string) {
+  fireEvent.change(screen.getByLabelText(libelle), { target: { value: valeur } })
+}
+
+async function ouvrirInscription() {
+  render(<App />)
+  fireEvent.click(await screen.findByRole('button', { name: t.creerCompte }))
+  await screen.findByRole('heading', { name: t.titreInscription })
+}
+
+function remplirInscription(telephone: string) {
+  remplir(t.nom, 'Lina Benali')
+  remplir(t.email, 'lina@exemple.test')
+  remplir(t.motDePasse, 'motdepasse-demo')
+  remplir(t.telephone, telephone)
+}
+
+function soumettre(nom: string) {
+  fireEvent.submit(screen.getByRole('button', { name: nom }).closest('form')!)
+}
+
+beforeEach(() => {
+  faux = creerFauxSupabase()
+})
 
 describe('Accueil', () => {
-  it('affiche le nom et la promesse de YallaDrive', () => {
+  it('affiche le nom et la promesse de YallaDrive', async () => {
     render(<App />)
-    expect(screen.getByRole('heading', { level: 1, name: textes.nom })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: textes.nom })).toBeInTheDocument()
     expect(screen.getByText(textes.promesse)).toBeInTheDocument()
   })
 
-  it('propose une action principale', () => {
+  it('propose une action principale', async () => {
     render(<App />)
-    expect(screen.getByRole('link', { name: textes.action })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: textes.action })).toBeInTheDocument()
+  })
+
+  it('signale une application non reliée à la base', async () => {
+    faux = null
+    render(<App />)
+    expect(await screen.findByRole('alert')).toHaveTextContent(textes.erreurConfiguration)
+  })
+})
+
+describe('US04 · Inscription', () => {
+  it('crée le compte (RG01) avec le téléphone au format international (RG02) et affiche l’accueil', async () => {
+    await ouvrirInscription()
+    remplirInscription('05 51 23 45 67')
+    soumettre(t.creerCompte)
+
+    expect(await screen.findByRole('heading', { name: `${t.bonjour} Lina Benali` })).toBeInTheDocument()
+    expect(faux!.auth.signUp).toHaveBeenCalledWith({
+      email: 'lina@exemple.test',
+      password: 'motdepasse-demo',
+      options: {
+        data: {
+          nom: 'Lina Benali',
+          telephone: '+213551234567',
+          est_client: true,
+          est_loueur: false,
+          type_loueur: null,
+          accepte_especes: null,
+        },
+      },
+    })
+  })
+
+  it('refuse un téléphone hors RG02 avec le format attendu, sans créer de compte', async () => {
+    await ouvrirInscription()
+    remplirInscription('0451234567')
+    soumettre(t.creerCompte)
+
+    expect(await screen.findByText(textes.erreurs.telephone)).toBeInTheDocument()
+    expect(screen.getByLabelText(t.telephone)).toHaveAttribute('aria-invalid', 'true')
+    expect(faux!.auth.signUp).not.toHaveBeenCalled()
+  })
+
+  it('exige au moins un rôle', async () => {
+    await ouvrirInscription()
+    remplirInscription('+33612345678')
+    fireEvent.click(screen.getByLabelText(t.roleClient))
+    soumettre(t.creerCompte)
+
+    expect(await screen.findByText(textes.erreurs.roles)).toBeInTheDocument()
+    expect(faux!.auth.signUp).not.toHaveBeenCalled()
+  })
+
+  it('demande au loueur s’il est particulier ou agence et s’il accepte les espèces', async () => {
+    await ouvrirInscription()
+    remplirInscription('+33 7 12 34 56 78')
+    expect(screen.queryByLabelText(t.agence)).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByLabelText(t.roleLoueur))
+    soumettre(t.creerCompte)
+    expect(await screen.findByText(textes.erreurs.typeLoueur)).toBeInTheDocument()
+    expect(faux!.auth.signUp).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByLabelText(t.agence))
+    fireEvent.click(screen.getByLabelText(t.accepteEspeces))
+    soumettre(t.creerCompte)
+
+    await screen.findByRole('heading', { name: `${t.bonjour} Lina Benali` })
+    expect(faux!.auth.signUp).toHaveBeenCalledWith(
+      expect.objectContaining({
+        options: {
+          data: expect.objectContaining({
+            telephone: '+33712345678',
+            est_client: true,
+            est_loueur: true,
+            type_loueur: 'pro',
+            accepte_especes: false,
+          }),
+        },
+      }),
+    )
+  })
+
+  it('renvoie vers la connexion quand l’e-mail doit être confirmé', async () => {
+    faux!.auth.signUp.mockResolvedValueOnce({
+      data: { user: { ...fausseSession().user, identities: [{}] }, session: null as never },
+      error: null,
+    })
+    await ouvrirInscription()
+    remplirInscription('0661234567')
+    soumettre(t.creerCompte)
+
+    expect(await screen.findByText(t.verifierEmail)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: t.titreConnexion })).toBeInTheDocument()
+  })
+})
+
+describe('US04 · Connexion', () => {
+  it('connecte l’utilisateur et affiche son accueil', async () => {
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: t.seConnecter }))
+    remplir(t.email, 'karim@exemple.test')
+    remplir(t.motDePasse, 'motdepasse-demo')
+    soumettre(t.seConnecter)
+
+    expect(await screen.findByRole('heading', { name: `${t.bonjour} Karim` })).toBeInTheDocument()
+    expect(faux!.auth.signInWithPassword).toHaveBeenCalledWith({
+      email: 'karim@exemple.test',
+      password: 'motdepasse-demo',
+    })
+  })
+
+  it('affiche un message clair si les identifiants sont faux', async () => {
+    faux!.auth.signInWithPassword.mockResolvedValueOnce({
+      data: { session: null, user: null },
+      error: { code: 'invalid_credentials', name: 'AuthApiError', status: 400 },
+    } as never)
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: t.seConnecter }))
+    remplir(t.email, 'karim@exemple.test')
+    remplir(t.motDePasse, 'mauvais')
+    soumettre(t.seConnecter)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(textes.erreurs.identifiants)
+  })
+
+  it('reste connecté après un rechargement de la page', async () => {
+    faux = creerFauxSupabase(fausseSession({ nom: 'Karim' }))
+    render(<App />)
+    expect(await screen.findByRole('heading', { name: `${t.bonjour} Karim` })).toBeInTheDocument()
+  })
+
+  it('revient à l’écran de connexion après la déconnexion', async () => {
+    faux = creerFauxSupabase(fausseSession({ nom: 'Karim' }))
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: t.seDeconnecter }))
+
+    expect(await screen.findByRole('heading', { name: t.titreConnexion })).toBeInTheDocument()
+    expect(faux.auth.signOut).toHaveBeenCalled()
   })
 })
