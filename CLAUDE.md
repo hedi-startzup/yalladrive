@@ -38,7 +38,7 @@ Les règles viennent de `docs/Projet YallaDrive - dossier hackathon.pdf` (RG01 �
 ## Travail en équipe
 - Une branche par story : `YAL-24-demander-reservation` (clé du ticket Jira). Ne jamais travailler sur `main`.
 - Message de commit : `type: description (YAL-24)`, type parmi feat, fix, refactor, docs, test, chore, perf, ci.
-- Une pull request = une story, relue par un autre développeur. Seul le formateur fusionne sur `main` (commit de fusion) : chaque fusion part en production. Ne jamais pousser sur `main`, ne jamais fusionner soi-même.
+- Une pull request = une story, relue par un autre développeur. Une fois la pull request approuvée et l'intégration continue verte, l'équipe la fusionne elle-même sur `main` (commit de fusion) : chaque fusion part en production. Dahmane, chef de projet, a la main sur le dépôt, le Jira et Supabase.
 
 ## Erreurs à ne pas refaire
 - (une ligne par erreur corrigée, ajoutée dans la pull request qui la corrige)

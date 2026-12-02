@@ -14,7 +14,7 @@ Place de marché de location de voitures en Algérie : des loueurs (particuliers
 
 ## Projet Supabase de l'équipe
 
-https://umcvjhtszsxfuzbvmivy.supabase.co (adresse publique, déjà dans `.env.example`). Accès au tableau de bord : sur invitation du formateur.
+https://umcvjhtszsxfuzbvmivy.supabase.co (adresse publique, déjà dans `.env.example`). Accès au tableau de bord : Dahmane, chef de projet, qui exécute `supabase/schema.sql` après chaque fusion qui le modifie.
 
 ## Lien de démo
 

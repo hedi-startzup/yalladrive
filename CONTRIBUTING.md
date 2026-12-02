@@ -10,13 +10,13 @@
 6. Vérifier soi-même chaque critère d'acceptation dans le navigateur, à 375 px de large.
 7. Lancer `npm run lint && npm run typecheck && npm run test && npm run build`.
 8. Ouvrir la pull request avec le modèle, la lier au ticket, passer le ticket « En revue ». Un autre développeur la relit et l'approuve.
-9. Le formateur fusionne quand l'intégration continue est verte et la relecture faite : chaque fusion sur `main` part en production. Vérifier ensuite le lien de démo ; le formateur passe le ticket « Terminé ».
+9. Quand l'intégration continue est verte et la relecture faite, l'équipe fusionne la pull request : chaque fusion sur `main` part en production. Vérifier ensuite le lien de démo, puis passer le ticket « Terminé ».
 
 ## Définition de « terminé »
 
 - Les critères d'acceptation sont vérifiés un par un, sur le lien de démo, depuis un téléphone.
-- La pull request est relue, approuvée et fusionnée par le formateur ; l'intégration continue est verte.
-- Si la base a changé : supabase/schema.sql est à jour et relu par Dev C, avec ses règles d’accès.
+- La pull request est relue, approuvée et fusionnée ; l'intégration continue est verte.
+- Si la base a changé : supabase/schema.sql est à jour et relu par Dev C, avec ses règles d’accès, et Dahmane l'a exécuté dans Supabase après la fusion.
 - L'écran traite les états chargement, vide et erreur.
 
 ## Relecture : ce qu'on regarde
@@ -29,16 +29,17 @@
 
 ## Fusion et mise en production
 
-- Seul le formateur fusionne sur `main`, avec « Create a merge commit » (les autres modes sont désactivés). C'est ce qui permet à Vercel de mettre en ligne : sur l'offre gratuite, il ne déploie que les commits du propriétaire du compte.
-- Personne ne pousse directement sur `main` : un tel commit ne serait pas mis en ligne.
+- L'équipe fusionne elle-même sur `main`, avec « Create a merge commit » (les autres modes sont désactivés). Chaque fusion part en production.
+- On passe toujours par une pull request relue : on ne code pas directement sur `main`.
+- Si le lien de démo ne se met pas à jour après une fusion, prévenir Dahmane.
 - Les branches de travail n'ont pas de lien de prévisualisation : on vérifie en local (`npm run dev`), puis sur le lien de démo après la fusion.
 
 ## Secrets
 
 - `.env` n'est jamais commité. `.env.example` liste les noms, sans valeur.
 - Aucune clé dans le code, un ticket, une capture d'écran ou une conversation avec Claude.
-- Une clé exposée se signale tout de suite au formateur, qui la remplace.
+- Une clé exposée se signale tout de suite à Dahmane, qui la remplace.
 
 ## Blocage
 
-Un blocage de plus de 20 minutes se signale tout de suite au chef de projet.
+Un blocage de plus de 20 minutes se signale tout de suite au chef de projet, Dahmane.
