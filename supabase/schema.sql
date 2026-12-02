@@ -1,0 +1,1004 @@
+-- =============================================================================
+-- YallaDrive · modèle de données, stockage et règles d'accès (US02 · YAL-12)
+-- =============================================================================
+-- Source : « Projet YallaDrive - dossier hackathon » (modèle de données, RG01 à RG16).
+--
+-- Comment l'exécuter : tableau de bord Supabase > SQL Editor > coller tout le fichier > Run.
+-- À exécuter sur un projet vide. Le script est une seule transaction : en cas d'erreur,
+-- rien n'est créé, on corrige et on relance.
+--
+-- Ce que contient ce fichier :
+--   1. Extensions
+--   2. Fonctions utilitaires (admin, téléphone RG02)
+--   3. Les 19 tables, avec leurs contraintes
+--   4. Déclencheurs (création du profil, documents renvoyés, position floutée, réservation)
+--   5. Vues (loueurs_publics, notes_moyennes)
+--   6. Fonctions métier changer_statut() et valider()
+--   7. Sécurité au niveau des lignes (RLS) et droits par colonne
+--   8. Stockage : photos-vehicules (public) et documents (privé, RG04)
+--   9. Temps réel sur reservations (US17)
+--
+-- Laissé aux stories suivantes, sur ce même fichier :
+--   - market()  : indicateur de marché (US08, RG08)
+--   - quote()   : calcul des montants (US13, RG10) ; les colonnes de montant de
+--                 reservations seront remplies par preparer_reservation() via quote().
+--   - données de référence et de test (US03)
+--
+-- Règles d'équipe rappelées par ce schéma :
+--   - Un statut ne change jamais par UPDATE direct : changer_statut() pour une
+--     réservation, valider() pour un dossier ou une annonce.
+--   - Les droits sont accordés colonne par colonne : une colonne absente des
+--     GRANT (statut, verif, est_admin, montants…) ne peut pas être écrite depuis
+--     l'application.
+-- =============================================================================
+
+begin;
+
+-- -----------------------------------------------------------------------------
+-- 1. Extensions
+-- -----------------------------------------------------------------------------
+
+-- btree_gist : interdit deux réservations acceptées qui se chevauchent (RG09).
+create extension if not exists btree_gist with schema extensions;
+
+
+-- -----------------------------------------------------------------------------
+-- 2. Fonctions utilitaires
+-- -----------------------------------------------------------------------------
+
+-- RG02 : téléphone mobile algérien (+213 5/6/7 + 8 chiffres) ou français
+-- (+33 6/7 + 8 chiffres), stocké au format international.
+-- La saisie locale 05…, 06…, 07… est convertie en +213.
+create or replace function public.normaliser_telephone(saisie text)
+returns text
+language plpgsql
+immutable
+set search_path = ''
+as $$
+declare
+  t text := regexp_replace(coalesce(saisie, ''), '[\s.\-()]', '', 'g');
+begin
+  if t like '00%' then
+    t := '+' || substr(t, 3);
+  end if;
+  if t ~ '^0[567][0-9]{8}$' then
+    t := '+213' || substr(t, 2);
+  end if;
+  if t ~ '^(213|33)[0-9]{9}$' then
+    t := '+' || t;
+  end if;
+  -- Le numéro saisi n'apparaît jamais dans le message (pas de donnée personnelle).
+  if t !~ '^\+213[567][0-9]{8}$' and t !~ '^\+33[67][0-9]{8}$' then
+    raise exception 'Téléphone invalide : format attendu +213 suivi de 9 chiffres commençant par 5, 6 ou 7 (ou 05…, 06…, 07…), ou +33 suivi de 9 chiffres commençant par 6 ou 7.'
+      using errcode = 'check_violation';
+  end if;
+  return t;
+end;
+$$;
+
+
+-- -----------------------------------------------------------------------------
+-- 3. Tables
+-- -----------------------------------------------------------------------------
+
+-- Référentiels (remplis par le script d'US03, en lecture pour tout le monde) --
+
+create table public.wilayas (
+  code    smallint primary key check (code between 1 and 58),
+  nom_fr  text not null,
+  nom_ar  text not null,
+  lat     numeric(9, 6) not null,
+  lng     numeric(9, 6) not null
+);
+
+create table public.lieux (
+  id           bigint generated always as identity primary key,
+  nom_fr       text not null,
+  nom_ar       text not null,
+  type         text not null check (type in ('ville', 'quartier', 'aeroport')),
+  wilaya_code  smallint not null references public.wilayas (code),
+  lat          numeric(9, 6) not null,
+  lng          numeric(9, 6) not null
+);
+create index lieux_wilaya_idx on public.lieux (wilaya_code);
+
+create table public.categories (
+  code  text primary key,
+  nom   text not null
+);
+
+create table public.modeles (
+  id         bigint generated always as identity primary key,
+  marque     text not null,
+  modele     text not null,
+  categorie  text references public.categories (code),
+  unique (marque, modele)
+);
+
+create table public.equipements (
+  code  text primary key,        -- siege_bebe, siege_enfant, gps, galerie, chargeur…
+  nom   text not null
+);
+
+-- RG10 : commission, frais, prime_jour, aeroport. Jamais en dur dans le code.
+create table public.parametres (
+  cle          text primary key,
+  valeur       numeric not null check (valeur >= 0),
+  description  text
+);
+
+-- Comptes ---------------------------------------------------------------------
+
+-- RG01 : un compte est client, loueur ou les deux ; admin donné à la main.
+create table public.profiles (
+  id          uuid primary key references auth.users (id) on delete cascade,
+  nom         text not null check (length(trim(nom)) between 1 and 100),
+  est_client  boolean not null default false,
+  est_loueur  boolean not null default false,
+  est_admin   boolean not null default false,
+  created_at  timestamptz not null default now()
+);
+
+-- RG13 : le téléphone est isolé dans sa propre table pour que la base garantisse
+-- qu'il n'est visible par l'autre partie qu'après acceptation.
+create table public.contacts (
+  user_id    uuid primary key references public.profiles (id) on delete cascade,
+  telephone  text not null
+    check (telephone ~ '^\+213[567][0-9]{8}$' or telephone ~ '^\+33[67][0-9]{8}$')
+);
+
+-- RG03 : dossier client = permis recto, permis verso, pièce d'identité.
+create table public.clients (
+  user_id     uuid primary key references public.profiles (id) on delete cascade,
+  wilaya      smallint references public.wilayas (code),
+  diaspora    boolean not null default false,
+  verif       text not null default 'en_attente'
+                check (verif in ('en_attente', 'verifie', 'refuse')),
+  created_at  timestamptz not null default now()
+);
+
+-- RG03 : particulier = pièce d'identité ; agence = registre de commerce + RC + NIF.
+-- rc et nif ne sont lisibles que par le loueur et l'admin : les autres passent
+-- par la vue loueurs_publics.
+create table public.loueurs (
+  user_id          uuid primary key references public.profiles (id) on delete cascade,
+  type             text not null check (type in ('part', 'pro')),
+  nom_affiche      text not null check (length(trim(nom_affiche)) between 1 and 100),
+  wilaya           smallint references public.wilayas (code),
+  rc               text,
+  nif              text,
+  accepte_especes  boolean not null default false,
+  verif            text not null default 'en_attente'
+                     check (verif in ('en_attente', 'verifie', 'refuse')),
+  created_at       timestamptz not null default now()
+);
+
+-- RG04 : documents du compte, dans l'espace de stockage privé « documents ».
+-- Un seul document par type et par compte : un renvoi remplace le précédent.
+create table public.documents (
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid not null default auth.uid() references public.profiles (id) on delete cascade,
+  type        text not null check (type in ('permis_recto', 'permis_verso', 'identite', 'rc')),
+  chemin      text not null,     -- chemin dans le stockage : {user_id}/…
+  created_at  timestamptz not null default now(),
+  unique (user_id, type)
+);
+
+-- Annonces --------------------------------------------------------------------
+
+-- RG05 : en_verification -> en_ligne ou refusee, par l'admin seulement.
+-- RG06 : immatriculation NNNNN TAA WW (format invalide = refus par la base).
+-- RG07 : prix en dinars entiers, entre 1 000 et 50 000 DA par jour (proposition).
+-- RG16 : lat / lng floutées à ± 500 m (déclencheur flouter_position).
+create table public.vehicules (
+  id               uuid primary key default gen_random_uuid(),
+  loueur_id        uuid not null default auth.uid() references public.loueurs (user_id) on delete cascade,
+  marque           text not null,
+  modele           text not null,
+  annee            smallint not null check (annee between 1980 and 2100),
+  categorie        text not null references public.categories (code),
+  carburant        text not null check (carburant in ('essence', 'diesel', 'gpl', 'hybride', 'electrique')),
+  boite            text not null check (boite in ('manuelle', 'automatique')),
+  places           smallint not null check (places between 2 and 9),
+  wilaya           smallint not null references public.wilayas (code),
+  ville            text not null,
+  lat              numeric(9, 6) not null check (lat between -90 and 90),
+  lng              numeric(9, 6) not null check (lng between -180 and 180),
+  prix_jour        integer not null check (prix_jour between 1000 and 50000),
+  caution          integer not null default 0 check (caution >= 0),
+  assurance        text not null check (assurance in ('loueur', 'partenaire')),
+  aeroport         boolean not null default false,
+  message          text check (length(message) <= 1000),
+  immatriculation  text not null
+    check (immatriculation ~ '^[0-9]{5} [0-9]{3} (0[1-9]|[1-4][0-9]|5[0-8])$'),
+  statut           text not null default 'en_verification'
+                     check (statut in ('en_verification', 'en_ligne', 'refusee')),
+  created_at       timestamptz not null default now()
+);
+create index vehicules_loueur_idx on public.vehicules (loueur_id);
+create index vehicules_recherche_idx on public.vehicules (statut, wilaya, categorie);
+
+-- RG05 : 5 photos obligatoires (av34, ar34, cote, int_av, int_ar ; compteur facultatif).
+-- Espace public « photos-vehicules », chemin : {vehicule_id}/…
+create table public.vehicule_photos (
+  id           uuid primary key default gen_random_uuid(),
+  vehicule_id  uuid not null references public.vehicules (id) on delete cascade,
+  emplacement  text not null check (emplacement in ('av34', 'ar34', 'cote', 'int_av', 'int_ar', 'compteur')),
+  chemin       text not null,
+  unique (vehicule_id, emplacement)
+);
+
+-- RG05 : 3 documents obligatoires (carte grise, contrôle technique, photo de plaque).
+-- Espace privé « documents », chemin : {loueur_id}/vehicules/{vehicule_id}/…
+create table public.vehicule_documents (
+  id           uuid primary key default gen_random_uuid(),
+  vehicule_id  uuid not null references public.vehicules (id) on delete cascade,
+  type         text not null check (type in ('cg', 'ct', 'plaque')),
+  chemin       text not null,
+  unique (vehicule_id, type)
+);
+
+create table public.vehicule_equipements (
+  vehicule_id  uuid not null references public.vehicules (id) on delete cascade,
+  code         text not null references public.equipements (code),
+  prix_jour    integer not null default 0 check (prix_jour >= 0),   -- 0 = gratuit
+  primary key (vehicule_id, code)
+);
+
+-- Réservations ----------------------------------------------------------------
+
+-- RG12 : en_attente -> acceptee ou refusee -> en_cours -> terminee.
+-- Les montants (RG10) seront calculés par quote() (US13), jamais repris de l'interface.
+create table public.reservations (
+  id             uuid primary key default gen_random_uuid(),
+  vehicule_id    uuid not null references public.vehicules (id),
+  client_id      uuid not null references public.clients (user_id),
+  loueur_id      uuid not null references public.loueurs (user_id),
+  depart         date not null,
+  retour         date not null,
+  remise         text not null default 'loueur' check (remise in ('loueur', 'aeroport')),
+  equipements    text[] not null default '{}',     -- codes choisis parmi vehicule_equipements
+  mode_paiement  text not null check (mode_paiement in ('carte', 'especes')),
+  base           integer check (base >= 0),
+  location       integer check (location >= 0),
+  commission     integer check (commission >= 0),
+  prime          integer check (prime >= 0),
+  frais          integer check (frais >= 0),
+  acompte        integer check (acompte >= 0),
+  total          integer check (total >= 0),
+  net            integer check (net >= 0),
+  statut         text not null default 'en_attente'
+                   check (statut in ('en_attente', 'acceptee', 'refusee', 'en_cours', 'terminee')),
+  created_at     timestamptz not null default now(),
+  -- RG09 : le retour est après le départ (au moins une nuit).
+  check (retour > depart),
+  -- RG09 : deux réservations acceptées ou en cours d'une même voiture ne se chevauchent pas.
+  -- Le jour du retour peut être le jour de départ du client suivant.
+  constraint reservations_sans_chevauchement exclude using gist (
+    vehicule_id with =,
+    daterange(depart, retour, '[)') with &&
+  ) where (statut in ('acceptee', 'en_cours'))
+);
+create index reservations_client_idx on public.reservations (client_id);
+create index reservations_loueur_idx on public.reservations (loueur_id);
+create index reservations_vehicule_idx on public.reservations (vehicule_id);
+
+-- RG11 : paiement de l'acompte simulé ; demande refusée = « rembourse ».
+create table public.paiements (
+  id              uuid primary key default gen_random_uuid(),
+  reservation_id  uuid not null references public.reservations (id) on delete cascade,
+  montant         integer not null check (montant >= 0),
+  statut          text not null check (statut in ('reussi', 'rembourse')),
+  reference       text not null,
+  created_at      timestamptz not null default now()
+);
+create index paiements_reservation_idx on public.paiements (reservation_id);
+
+-- RG14 : après une location terminee, le client note le loueur et la voiture,
+-- le loueur note le client ; une seule note par réservation et par cible.
+create table public.notes (
+  id              uuid primary key default gen_random_uuid(),
+  reservation_id  uuid not null references public.reservations (id) on delete cascade,
+  auteur_id       uuid not null default auth.uid() references public.profiles (id),
+  cible           text not null check (cible in ('loueur', 'vehicule', 'client')),
+  note            smallint not null check (note between 1 and 5),
+  commentaire     text check (length(commentaire) <= 300),
+  created_at      timestamptz not null default now(),
+  unique (reservation_id, cible)
+);
+
+-- Décisions de l'admin (US06), écrites seulement par valider().
+create table public.journal_admin (
+  id          bigint generated always as identity primary key,
+  admin_id    uuid not null references public.profiles (id),
+  objet       text not null check (objet in ('client', 'loueur', 'vehicule')),
+  objet_id    uuid not null,
+  decision    text not null check (decision in ('valide', 'refuse')),
+  created_at  timestamptz not null default now()
+);
+
+
+-- -----------------------------------------------------------------------------
+-- Fonctions d'aide pour les règles d'accès.
+-- SECURITY DEFINER : elles lisent la base sans être bloquées par la RLS,
+-- ce qui évite qu'une règle d'accès s'appelle elle-même en boucle.
+-- -----------------------------------------------------------------------------
+
+create or replace function public.est_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select coalesce(
+    (select p.est_admin from public.profiles p where p.id = auth.uid()),
+    false
+  );
+$$;
+
+create or replace function public.loueur_verifie(uid uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1 from public.loueurs l where l.user_id = uid and l.verif = 'verifie'
+  );
+$$;
+
+create or replace function public.client_verifie(uid uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1 from public.clients c where c.user_id = uid and c.verif = 'verifie'
+  );
+$$;
+
+
+-- -----------------------------------------------------------------------------
+-- 4. Déclencheurs
+-- -----------------------------------------------------------------------------
+
+-- Inscription (US04) : à la création d'un compte Supabase, crée le profil,
+-- le contact et les fiches client / loueur à partir des données envoyées par
+-- l'application dans options.data de signUp() :
+--   nom, telephone, est_client, est_loueur,
+--   et pour un loueur : type_loueur ('part' | 'pro'), accepte_especes.
+-- Tout est fait dans la même transaction : si le téléphone est invalide (RG02),
+-- le compte n'est pas créé.
+-- Un compte créé à la main sans rôle (l'admin) n'a pas besoin de téléphone.
+create or replace function public.creer_profil()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  d           jsonb   := coalesce(new.raw_user_meta_data, '{}'::jsonb);
+  le_nom      text    := coalesce(nullif(trim(d ->> 'nom'), ''), split_part(new.email, '@', 1), 'Utilisateur');
+  client      boolean := coalesce((d ->> 'est_client')::boolean, false);
+  loueur      boolean := coalesce((d ->> 'est_loueur')::boolean, false);
+begin
+  insert into public.profiles (id, nom, est_client, est_loueur)
+  values (new.id, le_nom, client, loueur);
+
+  if client or loueur then
+    insert into public.contacts (user_id, telephone)
+    values (new.id, public.normaliser_telephone(d ->> 'telephone'));
+  end if;
+
+  if client then
+    insert into public.clients (user_id) values (new.id);
+  end if;
+
+  if loueur then
+    insert into public.loueurs (user_id, type, nom_affiche, accepte_especes)
+    values (
+      new.id,
+      coalesce(d ->> 'type_loueur', 'part'),
+      le_nom,
+      coalesce((d ->> 'accepte_especes')::boolean, false)
+    );
+  end if;
+
+  return new;
+end;
+$$;
+
+create trigger creer_profil_apres_inscription
+  after insert on auth.users
+  for each row execute function public.creer_profil();
+
+-- RG02 : le téléphone est toujours enregistré au format international.
+create or replace function public.contacts_normaliser()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  new.telephone := public.normaliser_telephone(new.telephone);
+  return new;
+end;
+$$;
+
+create trigger contacts_normaliser
+  before insert or update of telephone on public.contacts
+  for each row execute function public.contacts_normaliser();
+
+-- RG03 : un document renvoyé fait repasser le dossier concerné en_attente.
+create or replace function public.document_renvoye()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if new.type in ('permis_recto', 'permis_verso', 'identite') then
+    update public.clients set verif = 'en_attente'
+    where user_id = new.user_id and verif <> 'en_attente';
+  end if;
+  if new.type in ('identite', 'rc') then
+    update public.loueurs set verif = 'en_attente'
+    where user_id = new.user_id and verif <> 'en_attente';
+  end if;
+  return new;
+end;
+$$;
+
+create trigger document_renvoye
+  after insert or update of chemin on public.documents
+  for each row execute function public.document_renvoye();
+
+-- RG16 : la position d'une annonce est floutée à ± 500 m environ.
+-- On ne re-floute pas si la position n'a pas changé (sinon elle dériverait).
+create or replace function public.flouter_position()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if tg_op = 'UPDATE'
+     and new.lat is not distinct from old.lat
+     and new.lng is not distinct from old.lng then
+    return new;
+  end if;
+  -- 0,0045° de latitude ≈ 500 m ; en longitude, on corrige par cos(latitude).
+  new.lat := round((new.lat + (random() * 2 - 1) * 0.0045)::numeric, 6);
+  new.lng := round((new.lng + (random() * 2 - 1) * 0.0045 / greatest(cos(radians(new.lat)), 0.1))::numeric, 6);
+  return new;
+end;
+$$;
+
+create trigger vehicules_flouter_position
+  before insert or update of lat, lng on public.vehicules
+  for each row execute function public.flouter_position();
+
+-- Création d'une réservation par le client : la base remplit et vérifie tout
+-- ce que l'interface ne doit pas décider.
+create or replace function public.preparer_reservation()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v public.vehicules%rowtype;
+  l public.loueurs%rowtype;
+begin
+  new.client_id := auth.uid();
+  new.statut    := 'en_attente';
+
+  -- RG12 : seul un client vérifié envoie une demande.
+  if not public.client_verifie(new.client_id) then
+    raise exception 'Votre dossier doit être vérifié avant de réserver.'
+      using errcode = 'insufficient_privilege';
+  end if;
+
+  select * into v from public.vehicules where id = new.vehicule_id;
+  if not found or v.statut <> 'en_ligne' or not public.loueur_verifie(v.loueur_id) then
+    raise exception 'Cette voiture n''est pas disponible à la réservation.'
+      using errcode = 'check_violation';
+  end if;
+  if v.loueur_id = new.client_id then
+    raise exception 'Vous ne pouvez pas réserver votre propre voiture.'
+      using errcode = 'check_violation';
+  end if;
+  new.loueur_id := v.loueur_id;
+
+  -- RG09 : départ pas dans le passé, retour après le départ.
+  if new.depart < current_date then
+    raise exception 'La date de départ est déjà passée.' using errcode = 'check_violation';
+  end if;
+  if new.retour <= new.depart then
+    raise exception 'Le retour doit être après le départ.' using errcode = 'check_violation';
+  end if;
+
+  -- RG09 : pas de chevauchement avec une réservation acceptée ou en cours.
+  if exists (
+    select 1 from public.reservations r
+    where r.vehicule_id = new.vehicule_id
+      and r.statut in ('acceptee', 'en_cours')
+      and daterange(r.depart, r.retour, '[)') && daterange(new.depart, new.retour, '[)')
+  ) then
+    raise exception 'Cette voiture est déjà réservée sur ces dates.' using errcode = 'check_violation';
+  end if;
+
+  -- Remise à l'aéroport seulement si le loueur la propose.
+  if new.remise = 'aeroport' and not v.aeroport then
+    raise exception 'Ce loueur ne propose pas la remise à l''aéroport.' using errcode = 'check_violation';
+  end if;
+
+  -- Équipements : seulement ceux proposés pour cette voiture.
+  if exists (
+    select 1 from unnest(new.equipements) as e(code)
+    where not exists (
+      select 1 from public.vehicule_equipements ve
+      where ve.vehicule_id = new.vehicule_id and ve.code = e.code
+    )
+  ) then
+    raise exception 'Un équipement choisi n''est pas proposé pour cette voiture.' using errcode = 'check_violation';
+  end if;
+
+  -- RG11 : espèces seulement si le loueur les accepte.
+  select * into l from public.loueurs where user_id = v.loueur_id;
+  if new.mode_paiement = 'especes' and not l.accepte_especes then
+    raise exception 'Ce loueur n''accepte pas les espèces.' using errcode = 'check_violation';
+  end if;
+
+  -- Montants : remplis ici par quote() à partir d'US13 (RG10).
+  -- Jusque-là ils restent vides ; ils ne viennent jamais de l'interface.
+  new.base := null; new.location := null; new.commission := null; new.prime := null;
+  new.frais := null; new.acompte := null; new.total := null; new.net := null;
+
+  return new;
+end;
+$$;
+
+create trigger reservations_preparer
+  before insert on public.reservations
+  for each row execute function public.preparer_reservation();
+
+
+-- -----------------------------------------------------------------------------
+-- 5. Vues
+-- -----------------------------------------------------------------------------
+
+-- Ce que tout utilisateur connecté peut voir d'un loueur (sans rc ni nif).
+-- La vue lit la table avec les droits de son propriétaire : elle ne montre
+-- volontairement que des colonnes publiques.
+create view public.loueurs_publics as
+  select user_id, type, nom_affiche, wilaya, accepte_especes, verif
+  from public.loueurs;
+
+-- RG14 : moyenne arrondie au dixième et nombre d'avis, par loueur, par véhicule
+-- et par client. Pas de ligne = aucun avis = « Nouveau ».
+-- Ne montre que des moyennes, jamais les réservations elles-mêmes.
+create view public.notes_moyennes as
+  select n.cible, r.loueur_id as cible_id, round(avg(n.note), 1) as moyenne, count(*)::int as nombre
+  from public.notes n join public.reservations r on r.id = n.reservation_id
+  where n.cible = 'loueur'
+  group by n.cible, r.loueur_id
+  union all
+  select n.cible, r.vehicule_id, round(avg(n.note), 1), count(*)::int
+  from public.notes n join public.reservations r on r.id = n.reservation_id
+  where n.cible = 'vehicule'
+  group by n.cible, r.vehicule_id
+  union all
+  select n.cible, r.client_id, round(avg(n.note), 1), count(*)::int
+  from public.notes n join public.reservations r on r.id = n.reservation_id
+  where n.cible = 'client'
+  group by n.cible, r.client_id;
+
+
+-- -----------------------------------------------------------------------------
+-- 6. Fonctions métier
+-- -----------------------------------------------------------------------------
+
+-- RG12 : seul le loueur fait avancer sa réservation, et seulement par une
+-- transition permise. Un refus rembourse l'acompte (simulation, RG11).
+create or replace function public.changer_statut(reservation_id uuid, nouveau text)
+returns public.reservations
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  r public.reservations%rowtype;
+begin
+  select * into r from public.reservations where id = changer_statut.reservation_id for update;
+  if not found or r.loueur_id is distinct from auth.uid() then
+    raise exception 'Réservation introuvable.' using errcode = 'insufficient_privilege';
+  end if;
+
+  if not (
+       (r.statut = 'en_attente' and nouveau in ('acceptee', 'refusee'))
+    or (r.statut = 'acceptee'   and nouveau = 'en_cours')
+    or (r.statut = 'en_cours'   and nouveau = 'terminee')
+  ) then
+    raise exception 'Passage de « % » à « % » non autorisé.', r.statut, nouveau
+      using errcode = 'check_violation';
+  end if;
+
+  -- La contrainte reservations_sans_chevauchement refuse d'accepter une
+  -- demande dont les dates chevauchent une réservation déjà acceptée.
+  update public.reservations set statut = changer_statut.nouveau where id = r.id
+  returning * into r;
+
+  if nouveau = 'refusee' then
+    update public.paiements set statut = 'rembourse'
+    where paiements.reservation_id = r.id and statut = 'reussi';
+  end if;
+
+  return r;
+end;
+$$;
+
+-- RG03, RG05 : l'admin valide ou refuse un dossier client, un dossier loueur ou
+-- une annonce ; chaque décision est enregistrée dans journal_admin (US06).
+create or replace function public.valider(objet text, id uuid, decision text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if not public.est_admin() then
+    raise exception 'Réservé à l''admin.' using errcode = 'insufficient_privilege';
+  end if;
+  if valider.decision not in ('valide', 'refuse') then
+    raise exception 'Décision inconnue : %.', valider.decision using errcode = 'check_violation';
+  end if;
+
+  if valider.objet = 'client' then
+    update public.clients
+    set verif = case valider.decision when 'valide' then 'verifie' else 'refuse' end
+    where user_id = valider.id;
+  elsif valider.objet = 'loueur' then
+    update public.loueurs
+    set verif = case valider.decision when 'valide' then 'verifie' else 'refuse' end
+    where user_id = valider.id;
+  elsif valider.objet = 'vehicule' then
+    -- RG05 : une annonce ne passe en ligne qu'avec ses 5 photos et ses 3 documents.
+    if valider.decision = 'valide' and (
+         (select count(*) from public.vehicule_photos p
+          where p.vehicule_id = valider.id and p.emplacement in ('av34', 'ar34', 'cote', 'int_av', 'int_ar')) < 5
+      or (select count(*) from public.vehicule_documents d where d.vehicule_id = valider.id) < 3
+    ) then
+      raise exception 'Annonce incomplète : 5 photos et 3 documents sont obligatoires.'
+        using errcode = 'check_violation';
+    end if;
+    update public.vehicules
+    set statut = case valider.decision when 'valide' then 'en_ligne' else 'refusee' end
+    where vehicules.id = valider.id;
+  else
+    raise exception 'Objet inconnu : %.', valider.objet using errcode = 'check_violation';
+  end if;
+
+  if not found then
+    raise exception 'Élément introuvable.' using errcode = 'no_data_found';
+  end if;
+
+  insert into public.journal_admin (admin_id, objet, objet_id, decision)
+  values (auth.uid(), valider.objet, valider.id, valider.decision);
+end;
+$$;
+
+
+-- -----------------------------------------------------------------------------
+-- 7. Sécurité au niveau des lignes (RLS) et droits par colonne
+-- -----------------------------------------------------------------------------
+-- Deux couches :
+--   - GRANT : quelles colonnes un rôle peut lire ou écrire (anon = visiteur,
+--     authenticated = utilisateur connecté). Ce qui n'est pas accordé est refusé.
+--   - POLICY : quelles lignes il peut lire ou écrire.
+
+alter table public.wilayas              enable row level security;
+alter table public.lieux                enable row level security;
+alter table public.categories           enable row level security;
+alter table public.modeles              enable row level security;
+alter table public.equipements          enable row level security;
+alter table public.parametres           enable row level security;
+alter table public.profiles             enable row level security;
+alter table public.contacts             enable row level security;
+alter table public.clients              enable row level security;
+alter table public.loueurs              enable row level security;
+alter table public.documents            enable row level security;
+alter table public.vehicules            enable row level security;
+alter table public.vehicule_photos      enable row level security;
+alter table public.vehicule_documents   enable row level security;
+alter table public.vehicule_equipements enable row level security;
+alter table public.reservations         enable row level security;
+alter table public.paiements            enable row level security;
+alter table public.notes                enable row level security;
+alter table public.journal_admin        enable row level security;
+
+-- On part de zéro : Supabase accorde tout par défaut, on ne garde que l'utile.
+revoke all on all tables in schema public from anon, authenticated;
+
+-- Référentiels : lecture par tout le monde, écriture par personne (script US03).
+grant select on public.wilayas, public.lieux, public.categories, public.modeles,
+                public.equipements, public.parametres
+  to anon, authenticated;
+
+create policy "référentiel lisible par tous" on public.wilayas     for select using (true);
+create policy "référentiel lisible par tous" on public.lieux       for select using (true);
+create policy "référentiel lisible par tous" on public.categories  for select using (true);
+create policy "référentiel lisible par tous" on public.modeles     for select using (true);
+create policy "référentiel lisible par tous" on public.equipements for select using (true);
+create policy "référentiel lisible par tous" on public.parametres  for select using (true);
+
+-- parametres : modifiables par l'admin seulement.
+grant update (valeur, description) on public.parametres to authenticated;
+create policy "admin modifie les paramètres" on public.parametres
+  for update to authenticated using (public.est_admin()) with check (public.est_admin());
+
+-- profiles : lisibles par tout utilisateur connecté ; chacun modifie le sien,
+-- sauf est_admin (aucun droit sur cette colonne). Création : déclencheur creer_profil.
+grant select on public.profiles to authenticated;
+grant update (nom, est_client, est_loueur) on public.profiles to authenticated;
+create policy "profils lisibles par les connectés" on public.profiles
+  for select to authenticated using (true);
+create policy "chacun modifie son profil" on public.profiles
+  for update to authenticated using (id = auth.uid()) with check (id = auth.uid());
+
+-- contacts (RG13) : soi-même, l'admin, et l'autre partie d'une réservation
+-- acceptee, en_cours ou terminee.
+grant select on public.contacts to authenticated;
+grant insert (user_id, telephone), update (telephone) on public.contacts to authenticated;
+create policy "téléphone visible après acceptation" on public.contacts
+  for select to authenticated using (
+    user_id = auth.uid()
+    or public.est_admin()
+    or exists (
+      select 1 from public.reservations r
+      where r.statut in ('acceptee', 'en_cours', 'terminee')
+        and (   (r.client_id = auth.uid() and r.loueur_id = contacts.user_id)
+             or (r.loueur_id = auth.uid() and r.client_id = contacts.user_id))
+    )
+  );
+create policy "chacun crée son contact" on public.contacts
+  for insert to authenticated with check (user_id = auth.uid());
+create policy "chacun modifie son contact" on public.contacts
+  for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+-- clients : soi-même, l'admin, et le loueur d'une demande qui le concerne.
+-- verif n'est modifiable que par valider().
+grant select on public.clients to authenticated;
+grant insert (user_id, wilaya, diaspora), update (wilaya, diaspora) on public.clients to authenticated;
+create policy "client lisible par lui, l'admin et ses loueurs" on public.clients
+  for select to authenticated using (
+    user_id = auth.uid()
+    or public.est_admin()
+    or exists (
+      select 1 from public.reservations r
+      where r.client_id = clients.user_id and r.loueur_id = auth.uid()
+    )
+  );
+create policy "chacun crée sa fiche client" on public.clients
+  for insert to authenticated with check (user_id = auth.uid());
+create policy "chacun modifie sa fiche client" on public.clients
+  for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+-- loueurs : la table complète (avec rc, nif) pour le loueur et l'admin ;
+-- les autres connectés lisent la vue loueurs_publics.
+grant select on public.loueurs to authenticated;
+grant insert (user_id, type, nom_affiche, wilaya, rc, nif, accepte_especes),
+      update (type, nom_affiche, wilaya, rc, nif, accepte_especes)
+  on public.loueurs to authenticated;
+grant select on public.loueurs_publics to authenticated;
+create policy "loueur lisible par lui et l'admin" on public.loueurs
+  for select to authenticated using (user_id = auth.uid() or public.est_admin());
+create policy "chacun crée sa fiche loueur" on public.loueurs
+  for insert to authenticated with check (user_id = auth.uid());
+create policy "chacun modifie sa fiche loueur" on public.loueurs
+  for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+-- documents (RG04) : le propriétaire et l'admin seulement.
+grant select, delete on public.documents to authenticated;
+grant insert (user_id, type, chemin), update (user_id, type, chemin) on public.documents to authenticated;
+create policy "documents lisibles par leur propriétaire et l'admin" on public.documents
+  for select to authenticated using (user_id = auth.uid() or public.est_admin());
+create policy "chacun envoie ses documents" on public.documents
+  for insert to authenticated with check (user_id = auth.uid());
+create policy "chacun remplace ses documents" on public.documents
+  for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+create policy "chacun supprime ses documents" on public.documents
+  for delete to authenticated using (user_id = auth.uid());
+
+-- vehicules (RG05) : annonces en_ligne d'un loueur vérifié pour tous (visiteurs
+-- compris) ; toutes ses annonces pour le loueur ; tout pour l'admin.
+-- Le statut ne change que par valider().
+grant select on public.vehicules to anon, authenticated;
+grant insert (loueur_id, marque, modele, annee, categorie, carburant, boite, places, wilaya, ville,
+              lat, lng, prix_jour, caution, assurance, aeroport, message, immatriculation),
+      update (marque, modele, annee, categorie, carburant, boite, places, wilaya, ville,
+              lat, lng, prix_jour, caution, assurance, aeroport, message, immatriculation)
+  on public.vehicules to authenticated;
+create policy "annonces en ligne visibles par tous" on public.vehicules
+  for select using (
+    (statut = 'en_ligne' and public.loueur_verifie(loueur_id))
+    or loueur_id = auth.uid()
+    or public.est_admin()
+  );
+create policy "le loueur publie ses annonces" on public.vehicules
+  for insert to authenticated with check (loueur_id = auth.uid());
+create policy "le loueur modifie ses annonces" on public.vehicules
+  for update to authenticated using (loueur_id = auth.uid()) with check (loueur_id = auth.uid());
+
+-- vehicule_photos et vehicule_equipements : visibles comme l'annonce,
+-- écrits par le loueur de l'annonce.
+grant select on public.vehicule_photos, public.vehicule_equipements to anon, authenticated;
+grant delete on public.vehicule_photos, public.vehicule_equipements to authenticated;
+grant insert (vehicule_id, emplacement, chemin), update (vehicule_id, emplacement, chemin)
+  on public.vehicule_photos to authenticated;
+grant insert (vehicule_id, code, prix_jour), update (vehicule_id, code, prix_jour)
+  on public.vehicule_equipements to authenticated;
+
+create policy "photos visibles comme l'annonce" on public.vehicule_photos
+  for select using (exists (select 1 from public.vehicules v where v.id = vehicule_id));
+create policy "le loueur gère ses photos" on public.vehicule_photos
+  for all to authenticated
+  using (exists (select 1 from public.vehicules v where v.id = vehicule_id and v.loueur_id = auth.uid()))
+  with check (exists (select 1 from public.vehicules v where v.id = vehicule_id and v.loueur_id = auth.uid()));
+
+create policy "équipements visibles comme l'annonce" on public.vehicule_equipements
+  for select using (exists (select 1 from public.vehicules v where v.id = vehicule_id));
+create policy "le loueur gère ses équipements" on public.vehicule_equipements
+  for all to authenticated
+  using (exists (select 1 from public.vehicules v where v.id = vehicule_id and v.loueur_id = auth.uid()))
+  with check (exists (select 1 from public.vehicules v where v.id = vehicule_id and v.loueur_id = auth.uid()));
+
+-- vehicule_documents (RG04) : le loueur et l'admin seulement.
+grant select, delete on public.vehicule_documents to authenticated;
+grant insert (vehicule_id, type, chemin), update (vehicule_id, type, chemin)
+  on public.vehicule_documents to authenticated;
+create policy "documents d'annonce lisibles par le loueur et l'admin" on public.vehicule_documents
+  for select to authenticated using (
+    public.est_admin()
+    or exists (select 1 from public.vehicules v where v.id = vehicule_id and v.loueur_id = auth.uid())
+  );
+create policy "le loueur gère les documents de ses annonces" on public.vehicule_documents
+  for all to authenticated
+  using (exists (select 1 from public.vehicules v where v.id = vehicule_id and v.loueur_id = auth.uid()))
+  with check (exists (select 1 from public.vehicules v where v.id = vehicule_id and v.loueur_id = auth.uid()));
+
+-- reservations : lues par le client, le loueur et l'admin. Le client crée la
+-- demande (le déclencheur preparer_reservation complète et vérifie) ; le statut
+-- ne change que par changer_statut(). Aucun droit UPDATE ni DELETE.
+grant select on public.reservations to authenticated;
+grant insert (vehicule_id, depart, retour, remise, equipements, mode_paiement)
+  on public.reservations to authenticated;
+create policy "réservation lisible par ses deux parties et l'admin" on public.reservations
+  for select to authenticated using (
+    client_id = auth.uid() or loueur_id = auth.uid() or public.est_admin()
+  );
+create policy "le client crée sa demande" on public.reservations
+  for insert to authenticated with check (client_id = auth.uid());
+
+-- paiements : lus comme la réservation ; écrits par fonction seulement (US16).
+grant select on public.paiements to authenticated;
+create policy "paiement lisible comme la réservation" on public.paiements
+  for select to authenticated using (
+    exists (select 1 from public.reservations r where r.id = reservation_id)
+  );
+
+-- notes (RG14) : lisibles par tout connecté ; l'auteur note une seule fois, sur
+-- une réservation terminee qui le concerne, la cible qui lui revient.
+grant select on public.notes to authenticated;
+grant insert (reservation_id, cible, note, commentaire) on public.notes to authenticated;
+grant select on public.notes_moyennes to anon, authenticated;
+create policy "notes lisibles par les connectés" on public.notes
+  for select to authenticated using (true);
+create policy "on note l'autre partie après la location" on public.notes
+  for insert to authenticated with check (
+    auteur_id = auth.uid()
+    and exists (
+      select 1 from public.reservations r
+      where r.id = reservation_id
+        and r.statut = 'terminee'
+        and (   (cible in ('loueur', 'vehicule') and r.client_id = auth.uid())
+             or (cible = 'client' and r.loueur_id = auth.uid()))
+    )
+  );
+
+-- journal_admin : lu par l'admin ; écrit par valider() seulement.
+grant select on public.journal_admin to authenticated;
+create policy "journal lisible par l'admin" on public.journal_admin
+  for select to authenticated using (public.est_admin());
+
+-- Fonctions : les visiteurs non connectés n'appellent pas les fonctions métier.
+revoke execute on function public.changer_statut(uuid, text) from public, anon;
+revoke execute on function public.valider(text, uuid, text) from public, anon;
+grant execute on function public.changer_statut(uuid, text) to authenticated;
+grant execute on function public.valider(text, uuid, text) to authenticated;
+-- Les fonctions de déclencheur ne s'appellent pas directement.
+revoke execute on function public.creer_profil() from public, anon, authenticated;
+revoke execute on function public.contacts_normaliser() from public, anon, authenticated;
+revoke execute on function public.document_renvoye() from public, anon, authenticated;
+revoke execute on function public.flouter_position() from public, anon, authenticated;
+revoke execute on function public.preparer_reservation() from public, anon, authenticated;
+
+
+-- -----------------------------------------------------------------------------
+-- 8. Stockage
+-- -----------------------------------------------------------------------------
+-- photos-vehicules : public. Chemin {vehicule_id}/{emplacement}.jpg
+-- documents        : privé (RG04). Chemin {user_id}/{type}.jpg pour le compte,
+--                    {loueur_id}/vehicules/{vehicule_id}/{type}.jpg pour une annonce.
+-- Le premier dossier du chemin désigne toujours le propriétaire.
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values
+  ('photos-vehicules', 'photos-vehicules', true,  5242880,
+     array['image/jpeg', 'image/png', 'image/webp']),
+  ('documents',        'documents',        false, 5242880,
+     array['image/jpeg', 'image/png', 'image/webp', 'application/pdf'])
+on conflict (id) do nothing;
+
+create policy "photos de voitures lisibles par tous" on storage.objects
+  for select using (bucket_id = 'photos-vehicules');
+
+create policy "le loueur envoie les photos de ses voitures" on storage.objects
+  for insert to authenticated with check (
+    bucket_id = 'photos-vehicules'
+    and exists (
+      select 1 from public.vehicules v
+      where v.id::text = (storage.foldername(name))[1] and v.loueur_id = auth.uid()
+    )
+  );
+
+create policy "le loueur remplace les photos de ses voitures" on storage.objects
+  for update to authenticated using (
+    bucket_id = 'photos-vehicules'
+    and exists (
+      select 1 from public.vehicules v
+      where v.id::text = (storage.foldername(name))[1] and v.loueur_id = auth.uid()
+    )
+  );
+
+create policy "le loueur supprime les photos de ses voitures" on storage.objects
+  for delete to authenticated using (
+    bucket_id = 'photos-vehicules'
+    and exists (
+      select 1 from public.vehicules v
+      where v.id::text = (storage.foldername(name))[1] and v.loueur_id = auth.uid()
+    )
+  );
+
+create policy "documents lisibles par leur propriétaire et l'admin" on storage.objects
+  for select to authenticated using (
+    bucket_id = 'documents'
+    and ((storage.foldername(name))[1] = auth.uid()::text or public.est_admin())
+  );
+
+create policy "chacun envoie ses documents" on storage.objects
+  for insert to authenticated with check (
+    bucket_id = 'documents' and (storage.foldername(name))[1] = auth.uid()::text
+  );
+
+create policy "chacun remplace ses documents" on storage.objects
+  for update to authenticated using (
+    bucket_id = 'documents' and (storage.foldername(name))[1] = auth.uid()::text
+  );
+
+create policy "chacun supprime ses documents" on storage.objects
+  for delete to authenticated using (
+    bucket_id = 'documents' and (storage.foldername(name))[1] = auth.uid()::text
+  );
+
+
+-- -----------------------------------------------------------------------------
+-- 9. Temps réel (US17) : les changements de reservations sont diffusés.
+-- Supabase Realtime applique la RLS : chacun ne reçoit que ses réservations.
+-- -----------------------------------------------------------------------------
+
+alter publication supabase_realtime add table public.reservations;
+
+commit;
