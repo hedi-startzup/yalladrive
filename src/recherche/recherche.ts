@@ -39,6 +39,11 @@ export interface Voiture {
   jours: number
   badge: string | null // market() (US08) : null tant qu'elle n'est pas branchée
   total: number | null // quote() (US13) : null tant qu'elle n'est pas branchée
+  // US10 : absents tant que la base n'a pas la nouvelle rechercher_voitures().
+  categorie_nom?: string
+  aeroport?: boolean
+  especes?: boolean
+  distance_km?: number | null // depuis le lieu cherché
 }
 
 export type RaisonEchec = 'base_absente' | 'erreur'

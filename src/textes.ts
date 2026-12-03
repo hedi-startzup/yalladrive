@@ -221,6 +221,23 @@ export const textes = {
     "distanceProche": "À moins d’1 km"
   },
 
+  // US10 · Filtrer et trier les résultats
+  "filtres": {
+    "titre": "Filtrer les voitures",
+    "particuliers": "Particuliers",
+    "agences": "Agences",
+    "aeroport": "Remise à l’aéroport",
+    "especes": "Espèces acceptées",
+    "bonnesAffaires": "Bonnes affaires",
+    "manuelle": "Boîte manuelle",
+    "automatique": "Boîte automatique",
+    "trier": "Trier par",
+    "tris": { "prix": "Prix croissant", "note": "Meilleure note", "proche": "Plus proche" },
+    "effacer": "Effacer les filtres",
+    "aucun": "Aucune voiture ne correspond à ces filtres.",
+    "indisponible": "Les choix grisés seront bientôt disponibles."
+  },
+
   // US11 · Consulter la fiche d'une voiture
   "fiche": {
     "retour": "Nouvelle recherche",
