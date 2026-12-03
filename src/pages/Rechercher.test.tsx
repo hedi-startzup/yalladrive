@@ -155,3 +155,79 @@ describe('US09 · Rechercher une voiture par lieu et par dates', () => {
     expect(rpc).not.toHaveBeenCalled()
   })
 })
+
+describe('US10 · Filtrer et trier les résultats', () => {
+  const f = textes.filtres
+  const liste: Voiture[] = [
+    { ...clio, aeroport: true, especes: false, distance_km: 6.4, badge: 'prix_marche' },
+    { ...clio, id: 'v2', marque: 'Dacia', modele: 'Duster', categorie: 'suv', categorie_nom: 'SUV', prix_jour: 6500, loueur_type: 'pro', note: 4.5, avis: 2, aeroport: true, especes: true, distance_km: 1.2, badge: 'bonne_affaire' },
+    { ...clio, id: 'v3', marque: 'Kia', modele: 'Picanto', prix_jour: 2800, boite: 'automatique', note: 4.7, avis: 3, aeroport: false, especes: true, distance_km: 3, badge: null },
+  ]
+  const ordre = () => screen.getAllByRole('article').map((a) => within(a).getByRole('heading').textContent?.split(' ')[0])
+  const pastille = (name: string) => screen.getByRole('button', { name })
+
+  async function chercher(voitures: Voiture[] = liste) {
+    repondre([hydra], voitures)
+    // Recherche déjà mémorisée (US19) : les résultats arrivent sans passer par les suggestions.
+    sessionStorage.setItem('yalladrive.derniere-recherche', JSON.stringify({ lieu: hydra, depart: dansJours(1), retour: dansJours(4) }))
+    render(<Rechercher />)
+    await screen.findAllByRole('article')
+  }
+
+  it.each([
+    [f.particuliers, 2], [f.agences, 1], [f.aeroport, 2], [f.especes, 2],
+    [f.bonnesAffaires, 1], [f.manuelle, 2], [f.automatique, 1], ['SUV', 1], ['Citadine', 2],
+  ])('la pastille « %s » filtre et se désactive au second clic', async (nom, attendu) => {
+    await chercher()
+    fireEvent.click(pastille(nom))
+    expect(pastille(nom)).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getAllByRole('article')).toHaveLength(attendu)
+    fireEvent.click(pastille(nom))
+    expect(screen.getAllByRole('article')).toHaveLength(3)
+  })
+
+  it('combine les filtres et met le nombre à jour, sans relancer la recherche', async () => {
+    await chercher()
+    rpc.mockClear()
+    fireEvent.click(pastille(f.aeroport))
+    expect(screen.getByRole('heading', { name: '2 voitures disponibles' })).toBeInTheDocument()
+    fireEvent.click(pastille(f.especes))
+    expect(screen.getByRole('heading', { name: t.resultats.une })).toBeInTheDocument()
+    expect(ordre()).toEqual(['Dacia'])
+    expect(rpc).not.toHaveBeenCalled()
+  })
+
+  it('prévient quand plus rien ne correspond, et efface les filtres', async () => {
+    await chercher()
+    fireEvent.click(pastille(f.particuliers))
+    fireEvent.click(pastille('SUV'))
+    expect(screen.getByRole('heading', { name: f.aucun })).toBeInTheDocument()
+    fireEvent.click(pastille(f.effacer))
+    expect(screen.getAllByRole('article')).toHaveLength(3)
+  })
+
+  it('trie par prix, note et distance', async () => {
+    await chercher()
+    expect(ordre()).toEqual(['Kia', 'Renault', 'Dacia'])
+    const tri = screen.getByLabelText(f.trier)
+    fireEvent.change(tri, { target: { value: 'note' } })
+    expect(ordre()).toEqual(['Kia', 'Dacia', 'Renault'])
+    fireEvent.change(tri, { target: { value: 'proche' } })
+    expect(ordre()).toEqual(['Dacia', 'Kia', 'Renault'])
+    expect(screen.getAllByRole('article')[0]).toHaveTextContent('à environ 1 km')
+  })
+
+  it('grise les choix que la base ne fournit pas encore', async () => {
+    await chercher([clio])
+    for (const nom of [f.aeroport, f.especes, f.bonnesAffaires]) expect(pastille(nom)).toBeDisabled()
+    expect(screen.getByRole('option', { name: f.tris.proche })).toBeDisabled()
+    expect(screen.getByText(f.indisponible)).toBeInTheDocument()
+  })
+
+  it('repart sans filtre à chaque nouvelle recherche', async () => {
+    await chercher()
+    fireEvent.click(pastille('SUV'))
+    soumettre()
+    expect(await screen.findByRole('heading', { name: '3 voitures disponibles' })).toBeInTheDocument()
+  })
+})

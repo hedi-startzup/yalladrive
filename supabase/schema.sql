@@ -1136,6 +1136,23 @@ $$;
 --   badge  : market() (US08, RG08), null sous 3 annonces comparables ;
 --   total  : quote() (US13, RG10) pour ces dates, remise chez le loueur, sans
 --            équipement : le prix de départ, frais et prime compris.
+-- US10 (YAL-20) : distance en km entre deux positions (haversine, RG16).
+create or replace function public.distance_km(lat1 numeric, lng1 numeric, lat2 numeric, lng2 numeric)
+returns numeric
+language sql
+immutable
+set search_path = ''
+as $$
+  select round((2 * 6371 * asin(least(1, sqrt(
+    power(sin(radians((lat2 - lat1)::double precision) / 2), 2)
+    + cos(radians(lat1::double precision)) * cos(radians(lat2::double precision))
+      * power(sin(radians((lng2 - lng1)::double precision) / 2), 2)
+  ))))::numeric, 1);
+$$;
+
+-- US10 : quatre colonnes en plus (categorie_nom, aeroport, especes, distance_km).
+-- Postgres refuse de changer les colonnes d'une fonction : on la supprime d'abord.
+drop function if exists public.rechercher_voitures(text, bigint, date, date);
 create or replace function public.rechercher_voitures(p_type text, p_id bigint, p_depart date, p_retour date)
 returns table (
   id           uuid,
@@ -1155,7 +1172,11 @@ returns table (
   avis         integer,
   jours        integer,
   badge        text,
-  total        integer
+  total        integer,
+  categorie_nom text,
+  aeroport     boolean,
+  especes      boolean,
+  distance_km  numeric
 )
 language plpgsql
 stable
@@ -1181,9 +1202,18 @@ begin
          n.moyenne, coalesce(n.nombre, 0),
          p_retour - p_depart,
          (select m.badge from public.market(v.categorie, v.prix_jour, v.id) m),
-         (select q.total from public.quote(v.id, p_depart, p_retour) q)
+         (select q.total from public.quote(v.id, p_depart, p_retour) q),
+         c.nom, v.aeroport, l.accepte_especes,
+         public.distance_km(d.lat, d.lng, v.lat, v.lng)
   from public.vehicules_du_lieu(p_type, p_id) v
   join public.loueurs l on l.user_id = v.loueur_id
+  join public.categories c on c.code = v.categorie
+  -- Point de départ de la distance : le centre du lieu cherché.
+  left join (
+    select w.lat, w.lng from public.wilayas w where p_type = 'wilaya' and w.code = p_id
+    union all
+    select x.lat, x.lng from public.lieux x where p_type <> 'wilaya' and x.id = p_id
+  ) d on true
   left join public.notes_moyennes n on n.cible = 'loueur' and n.cible_id = v.loueur_id
   where public.voiture_disponible(v.id, p_depart, p_retour)
   order by v.prix_jour, v.id;

@@ -1,5 +1,7 @@
 import { useEffect, useId, useState, type FormEvent, type KeyboardEvent } from 'react'
+import FiltresRecherche from '../composants/FiltresRecherche.tsx'
 import { Bouton, Champ, MessageErreur } from '../composants/Formulaire.tsx'
+import { AUCUN_FILTRE, filtrer, trier, type Filtres, type Tri } from '../recherche/filtres.ts'
 import {
   ErreurRecherche,
   aujourdHui,
@@ -22,6 +24,7 @@ import { textes } from '../textes.ts'
 
 const t = textes.recherche
 const dinars = new Intl.NumberFormat('fr-DZ')
+const kilometres = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 })
 const dateLongue = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long' })
 const afficherDate = (iso: string) => dateLongue.format(new Date(`${iso}T12:00:00`))
 
@@ -258,16 +261,27 @@ function Resultats({ etat, reessayer }: { etat: EtatResultats; reessayer: () => 
       </p>
     )
   }
-  const n = etat.voitures.length
+  return <ListeVoitures etat={etat} />
+}
+
+// US10 : démontée pendant une recherche, elle repart donc sans filtre à chaque nouveau résultat.
+function ListeVoitures({ etat }: { etat: Extract<EtatResultats, { genre: 'donnees' }> }) {
+  const [filtres, setFiltres] = useState<Filtres>(AUCUN_FILTRE)
+  const [tri, setTri] = useState<Tri>('prix')
+  const fournie = etat.voitures.some((v) => typeof v.distance_km === 'number')
+  const triActif: Tri = tri === 'proche' && !fournie ? 'prix' : tri
+  const voitures = trier(filtrer(etat.voitures, filtres), triActif)
+  const n = voitures.length
   return (
-    <section className="flex flex-col gap-4" aria-labelledby="recherche-nombre" aria-live="polite">
-      <h2 id="recherche-nombre" className="font-titre text-xl font-semibold">
-        {n === 1 ? t.resultats.une : t.resultats.plusieurs.replace('{n}', String(n))}
+    <section className="flex flex-col gap-4" aria-labelledby="recherche-nombre">
+      <FiltresRecherche voitures={etat.voitures} filtres={filtres} tri={triActif} changerFiltres={setFiltres} changerTri={setTri} />
+      <h2 id="recherche-nombre" aria-live="polite" className="font-titre text-xl font-semibold">
+        {n === 0 ? textes.filtres.aucun : n === 1 ? t.resultats.une : t.resultats.plusieurs.replace('{n}', String(n))}
       </h2>
       <ul className="flex flex-col gap-4">
-        {etat.voitures.map((v) => (
+        {voitures.map((v) => (
           <li key={v.id}>
-            <CarteVoiture voiture={v} lien={lienFiche(v.id, { depart: etat.depart, retour: etat.retour })} />
+            <CarteVoiture voiture={v} distance={triActif === 'proche'} lien={lienFiche(v.id, { depart: etat.depart, retour: etat.retour })} />
           </li>
         ))}
       </ul>
@@ -275,7 +289,7 @@ function Resultats({ etat, reessayer }: { etat: EtatResultats; reessayer: () => 
   )
 }
 
-export function CarteVoiture({ voiture: v, lien }: { voiture: Voiture; lien?: string }) {
+export function CarteVoiture({ voiture: v, lien, distance = false }: { voiture: Voiture; lien?: string; distance?: boolean }) {
   const badge = libelleBadge(v.badge)
   const titre = `${v.marque} ${v.modele}`
   return (
@@ -304,6 +318,9 @@ export function CarteVoiture({ voiture: v, lien }: { voiture: Voiture; lien?: st
         <p className="text-sm">
           {v.loueur_nom} · {v.loueur_type === 'pro' ? t.agence : t.particulier} · {libelleNote(v.note, v.avis)}
         </p>
+        {distance && typeof v.distance_km === 'number' && (
+          <p className="text-sm text-vert-fonce/70">{textes.filtres.distance.replace('{n}', kilometres.format(v.distance_km))}</p>
+        )}
         <p>
           <span className="text-xl font-semibold">{dinars.format(v.prix_jour)}</span> {t.parJour}
         </p>
