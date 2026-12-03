@@ -88,7 +88,6 @@ export const textes = {
     "aides": {
       "ville": "Ex. Hydra, Bab Ezzouar",
       "prixJour": "Entre 1 000 et 50 000 DA, en dinars entiers.",
-      "prixSuggere": "Le prix suggéré s’affichera ici (US08).",
       "immatriculation": "Format NNNNN TAA WW, ex. 12345 116 16",
       "photos": "5 photos obligatoires, le compteur est facultatif. Prenez-les au téléphone ou choisissez-les dans la galerie.",
       "documents": "Ces documents restent privés : seuls vous et l’équipe YallaDrive les voyez."
@@ -115,6 +114,11 @@ export const textes = {
     "apercu": "Aperçu : {nom}",
     "preparationImage": "Préparation de l’image…",
     "erreurImage": "Cette image n’a pas pu être lue. Essayez une autre photo.",
+    "prixSuggere": {
+      "texte": "Prix suggéré : {mediane} DA (fourchette {q1} – {q3} DA)",
+      "chargement": "Calcul du prix suggéré…",
+      "erreur": "Le prix suggéré n’a pas pu être calculé. Vous pouvez continuer sans."
+    },
     "champsAVerifier": "À compléter ou corriger : {liste}.",
     "piecesManquantes": "Il manque : {liste}.",
     "plaque": {
