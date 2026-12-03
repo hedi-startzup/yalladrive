@@ -3,9 +3,11 @@ import { Bouton, Champ, MessageErreur } from '../composants/Formulaire.tsx'
 import {
   ErreurRecherche,
   aujourdHui,
+  derniereRecherche,
   libelleBadge,
   libelleLieu,
   libelleNote,
+  memoriserRecherche,
   nombreVoitures,
   rechercherVoitures,
   suggererLieux,
@@ -37,16 +39,33 @@ type EtatResultats =
   | { genre: 'donnees'; voitures: Voiture[]; lieu: Lieu; depart: string; retour: string }
 
 export default function Rechercher() {
-  const [saisie, setSaisie] = useState('')
-  const [lieu, setLieu] = useState<Lieu | null>(null)
+  // US19 : au retour d'une fiche, on reprend la dernière recherche.
+  const [memoire] = useState(() => derniereRecherche())
+  const [saisie, setSaisie] = useState(() => (memoire ? libelleLieu(memoire.lieu) : ''))
+  const [lieu, setLieu] = useState<Lieu | null>(memoire?.lieu ?? null)
   const [suggestions, setSuggestions] = useState<EtatSuggestions>({ genre: 'ferme' })
   const [actif, setActif] = useState(-1)
-  const [depart, setDepart] = useState('')
-  const [retour, setRetour] = useState('')
+  const [depart, setDepart] = useState(memoire?.depart ?? '')
+  const [retour, setRetour] = useState(memoire?.retour ?? '')
   const [erreurLieu, setErreurLieu] = useState<string | null>(null)
   const [erreurDates, setErreurDates] = useState<ErreurDates | null>(null)
-  const [resultats, setResultats] = useState<EtatResultats>({ genre: 'attente' })
+  const [resultats, setResultats] = useState<EtatResultats>(memoire ? { genre: 'chargement' } : { genre: 'attente' })
   const idListe = useId()
+
+  useEffect(() => {
+    if (!memoire) return
+    let encore = true
+    rechercherVoitures(memoire.lieu, memoire.depart, memoire.retour)
+      .then((voitures) => {
+        if (encore) setResultats({ genre: 'donnees', voitures, ...memoire })
+      })
+      .catch((e: unknown) => {
+        if (encore) setResultats({ genre: e instanceof ErreurRecherche && e.raison === 'base_absente' ? 'base_absente' : 'erreur' })
+      })
+    return () => {
+      encore = false
+    }
+  }, [memoire])
 
   // Suggestions RG15, demandées à la base 250 ms après la dernière frappe.
   useEffect(() => {
@@ -108,6 +127,7 @@ export default function Rechercher() {
     try {
       const voitures = await rechercherVoitures(lieuChoisi, d, r)
       setResultats({ genre: 'donnees', voitures, lieu: lieuChoisi, depart: d, retour: r })
+      memoriserRecherche({ lieu: lieuChoisi, depart: d, retour: r })
     } catch (e) {
       setResultats({ genre: e instanceof ErreurRecherche && e.raison === 'base_absente' ? 'base_absente' : 'erreur' })
     }

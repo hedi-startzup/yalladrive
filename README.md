@@ -26,6 +26,8 @@ Dans le SQL Editor de Supabase, dans cet ordre (chaque fichier se colle en entie
 
 ## Lien de démo
 
+Préparation et répétition de la démo (comptes, scénario, plans B) : `docs/demo.md`.
+
 https://yalladrive-hackathon.vercel.app : mis à jour à chaque fusion sur `main` (Vercel).
 
 ## Stack
