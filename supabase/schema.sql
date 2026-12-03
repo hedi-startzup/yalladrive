@@ -1857,4 +1857,73 @@ create trigger document_date_envoi
   before update of chemin on public.documents
   for each row execute function public.document_date_envoi();
 
+
+-- -----------------------------------------------------------------------------
+-- 18. Demandes du loueur (US15, YAL-25, RG12, RG13)
+-- Les statuts changent par changer_statut() (section 6). Ici : la liste « Mes
+-- demandes » et le téléphone de l'autre partie.
+-- -----------------------------------------------------------------------------
+create or replace function public.mes_demandes()
+returns table (
+  id             uuid,
+  marque         text,
+  modele         text,
+  annee          smallint,
+  photo          text,
+  client_nom     text,
+  client_note    numeric,
+  client_avis    integer,
+  depart         date,
+  retour         date,
+  jours          integer,
+  remise         text,
+  mode_paiement  text,
+  statut         text,
+  net            integer,
+  created_at     timestamptz
+)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select r.id, v.marque, v.modele, v.annee,
+         (select p.chemin from public.vehicule_photos p
+           where p.vehicule_id = v.id
+           order by (p.emplacement = 'av34') desc, p.emplacement
+           limit 1),
+         c.nom, n.moyenne, coalesce(n.nombre, 0),
+         r.depart, r.retour, r.retour - r.depart,
+         r.remise, r.mode_paiement, r.statut, r.net, r.created_at
+  from public.reservations r
+  join public.vehicules v on v.id = r.vehicule_id
+  join public.profiles c on c.id = r.client_id
+  left join public.notes_moyennes n on n.cible = 'client' and n.cible_id = r.client_id
+  where r.loueur_id = auth.uid()
+  order by array_position(array['en_attente', 'en_cours', 'acceptee', 'terminee', 'refusee'], r.statut),
+           r.depart, r.id;
+$$;
+
+-- RG13 : téléphone de l'autre partie, réservation par réservation, seulement
+-- après acceptation. Pas de security definer : la règle d'accès de contacts
+-- (section 7) s'applique en plus.
+create or replace function public.contacts_reservations()
+returns table (reservation_id uuid, telephone text)
+language sql
+stable
+set search_path = ''
+as $$
+  select r.id, c.telephone
+  from public.reservations r
+  join public.contacts c
+    on c.user_id = case when r.client_id = auth.uid() then r.loueur_id else r.client_id end
+  where auth.uid() in (r.client_id, r.loueur_id)
+    and r.statut in ('acceptee', 'en_cours', 'terminee');
+$$;
+
+revoke execute on function public.mes_demandes() from public, anon;
+revoke execute on function public.contacts_reservations() from public, anon;
+grant execute on function public.mes_demandes() to authenticated;
+grant execute on function public.contacts_reservations() to authenticated;
+
 commit;

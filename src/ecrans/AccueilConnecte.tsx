@@ -83,6 +83,12 @@ export default function AccueilConnecte({ session, apresDeconnexion }: Props) {
       {meta.est_loueur && (
         <>
           <a
+            href="#mes-demandes"
+            className="inline-flex items-center justify-center min-h-11 px-6 rounded-lg border border-vert text-vert font-semibold"
+          >
+            {textes.mesDemandes.titre}
+          </a>
+          <a
             href="#publier"
             className="inline-flex items-center justify-center min-h-11 px-6 rounded-lg border border-vert text-vert font-semibold"
           >

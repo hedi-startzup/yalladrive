@@ -356,7 +356,8 @@ export const textes = {
     "total": "Total : {montant} DA",
     "carte": "Carte",
     "especes": "Espèces",
-    "aeroport": "Remise à l’aéroport"
+    "aeroport": "Remise à l’aéroport",
+    "message": "Bonjour {nom}, j’ai réservé votre {voiture} du {depart} au {retour} sur YallaDrive."
   },
   "backOffice": {
     "titre": "Back-office",
@@ -481,5 +482,55 @@ export const textes = {
     },
     "aFournir": "À fournir : {liste}.",
     "reserver": "Trouver une voiture"
+  },
+
+  // US15 · Gérer les demandes côté loueur
+  "mesDemandes": {
+    "titre": "Mes demandes",
+    "chargement": "Chargement de vos demandes…",
+    "vide": "Vous n’avez encore reçu aucune demande.",
+    "erreur": "Vos demandes n’ont pas pu être chargées. Réessayez.",
+    "baseAbsente": "Vos demandes s’afficheront dès que la base de données sera à jour.",
+    "connexion": "Connectez-vous pour voir vos demandes.",
+    "net": "Net pour vous : {montant} DA",
+    "enCours": "Un instant…",
+    "annuler": "Annuler",
+    "datesPrises": "Vous avez déjà accepté une autre demande pour cette voiture sur ces dates.",
+    "dejaChangee": "Cette demande a déjà changé. Appuyez sur « Actualiser ».",
+    "actionErreur": "L’action n’a pas pu être enregistrée. Réessayez.",
+    "message": "Bonjour {nom}, je vous écris pour votre location {voiture} du {depart} au {retour} sur YallaDrive.",
+    "actions": {
+      "acceptee": {
+        "bouton": "Accepter",
+        "question": "Accepter cette demande ? Le client verra votre téléphone et vous verrez le sien.",
+        "confirmer": "Oui, accepter",
+        "fait": "Demande acceptée."
+      },
+      "refusee": {
+        "bouton": "Refuser",
+        "question": "Refuser cette demande ? Ce choix est définitif.",
+        "confirmer": "Oui, refuser",
+        "fait": "Demande refusée."
+      },
+      "en_cours": {
+        "bouton": "Démarrer la location",
+        "question": "Avez-vous remis les clés au client ?",
+        "confirmer": "Oui, clés remises",
+        "fait": "Location démarrée."
+      },
+      "terminee": {
+        "bouton": "Clôturer la location",
+        "question": "Le client a-t-il rendu la voiture ?",
+        "confirmer": "Oui, voiture rendue",
+        "fait": "Location terminée."
+      }
+    }
+  },
+
+  // US15 · Téléphone de l’autre partie (RG13)
+  "contact": {
+    "appeler": "Appeler {nom}",
+    "whatsapp": "Écrire sur WhatsApp",
+    "indisponible": "Le téléphone n’a pas pu être affiché. Réessayez plus tard."
   }
 } as const

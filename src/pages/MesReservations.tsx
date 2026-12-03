@@ -1,29 +1,21 @@
 import { useEffect, useState } from 'react'
 import { Bouton, MessageErreur } from '../composants/Formulaire.tsx'
+import Contact from '../composants/Contact.tsx'
+import { afficherDate, couleurStatut, nbJours } from '../demandes/affichage.ts'
+import { contactsReservations, telephoneVisible, type Contacts } from '../demandes/demandes.ts'
 import { useSession } from '../lib/useSession.ts'
 import { urlPhoto } from '../recherche/recherche.ts'
-import { ErreurReservation, mesReservations, type MaReservation, type Statut } from '../reservation/reservation.ts'
+import { ErreurReservation, mesReservations, type MaReservation } from '../reservation/reservation.ts'
 import { textes } from '../textes.ts'
 
 const t = textes.mesReservations
 const dinars = new Intl.NumberFormat('fr-DZ')
-const dateLongue = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
-const afficherDate = (iso: string) => dateLongue.format(new Date(`${iso.slice(0, 10)}T12:00:00`))
-const nbJours = (n: number) => (n === 1 ? textes.fiche.jours.un : textes.fiche.jours.plusieurs.replace('{n}', String(n)))
-
-const couleurStatut: Record<Statut, string> = {
-  en_attente: 'bg-menthe/50 text-vert-fonce',
-  acceptee: 'bg-vert text-blanc',
-  refusee: 'bg-rouge/15 text-rouge',
-  en_cours: 'bg-vert-fonce text-blanc',
-  terminee: 'bg-vert-fonce/10 text-vert-fonce',
-}
 
 type Etat =
   | { genre: 'chargement' }
   | { genre: 'base_absente' }
   | { genre: 'erreur' }
-  | { genre: 'donnees'; liste: MaReservation[] }
+  | { genre: 'donnees'; liste: MaReservation[]; contacts: Contacts }
 
 export default function MesReservations() {
   const session = useSession()
@@ -34,9 +26,9 @@ export default function MesReservations() {
   useEffect(() => {
     if (!connecte) return
     let encore = true
-    mesReservations()
-      .then((liste) => {
-        if (encore) setEtat({ genre: 'donnees', liste })
+    Promise.all([mesReservations(), contactsReservations()])
+      .then(([liste, contacts]) => {
+        if (encore) setEtat({ genre: 'donnees', liste, contacts })
       })
       .catch((e: unknown) => {
         if (encore) setEtat({ genre: e instanceof ErreurReservation && e.raison === 'base_absente' ? 'base_absente' : 'erreur' })
@@ -82,6 +74,7 @@ export default function MesReservations() {
       </div>
     )
   } else if (etat.genre === 'donnees') {
+    const { contacts } = etat
     contenu = (
       <ul className="flex flex-col gap-3">
         {etat.liste.map((r) => (
@@ -101,6 +94,18 @@ export default function MesReservations() {
                 {[r.ville, r.mode_paiement === 'carte' ? t.carte : t.especes, r.remise === 'aeroport' ? t.aeroport : null].filter(Boolean).join(' · ')}
               </p>
               {r.total !== null && <p className="text-sm font-semibold">{t.total.replace('{montant}', dinars.format(r.total))}</p>}
+              {/* US15 · RG13 : téléphone du loueur après acceptation. */}
+              {telephoneVisible(r.statut) && (
+                <Contact
+                  nom={r.loueur_nom}
+                  telephone={contacts?.[r.id]}
+                  message={t.message
+                    .replace('{nom}', () => r.loueur_nom)
+                    .replace('{voiture}', () => `${r.marque} ${r.modele}`)
+                    .replace('{depart}', afficherDate(r.depart))
+                    .replace('{retour}', afficherDate(r.retour))}
+                />
+              )}
             </div>
           </li>
         ))}
