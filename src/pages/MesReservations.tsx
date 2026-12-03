@@ -6,6 +6,7 @@ import { contactsReservations, telephoneVisible, type Contacts } from '../demand
 import { useSession } from '../lib/useSession.ts'
 import { urlPhoto } from '../recherche/recherche.ts'
 import { ErreurReservation, lienPaiement, mesReservations, type MaReservation } from '../reservation/reservation.ts'
+import { lienNotation } from '../notes/notes.ts'
 import { textes } from '../textes.ts'
 
 const t = textes.mesReservations
@@ -106,6 +107,12 @@ export default function MesReservations() {
                     .replace('{depart}', afficherDate(r.depart))
                     .replace('{retour}', afficherDate(r.retour))}
                 />
+              )}
+              {/* US18 · RG14 : noter le loueur et la voiture après la location. */}
+              {r.statut === 'terminee' && (
+                <a href={lienNotation(r.id)} className="inline-flex min-h-11 items-center justify-center self-start rounded-lg border border-vert px-4 font-semibold text-vert">
+                  {textes.notation.lien}
+                </a>
               )}
             </div>
           </li>

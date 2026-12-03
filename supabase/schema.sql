@@ -2012,4 +2012,104 @@ revoke execute on function public.contacts_reservations() from public, anon;
 grant execute on function public.mes_demandes() to authenticated;
 grant execute on function public.contacts_reservations() to authenticated;
 
+-- -----------------------------------------------------------------------------
+-- 19. Se noter après la location (US18, YAL-28, RG14)
+-- Une fois la location terminee, le client note le loueur et la voiture, le
+-- loueur note le client : une seule fois chacun (unique (reservation_id, cible)),
+-- de 1 à 5 étoiles, commentaire facultatif de 300 caractères au plus.
+-- Les moyennes (vue notes_moyennes, section 5) se mettent à jour d'elles-mêmes
+-- sur la fiche, les résultats et « Mes demandes ».
+-- -----------------------------------------------------------------------------
+
+-- Ce que l'utilisateur connecté peut noter sur une réservation : une ligne par
+-- cible qui lui revient, avec sa note si elle est déjà donnée. Aucune ligne si
+-- la réservation n'est pas à lui.
+create or replace function public.ma_notation(p_reservation_id uuid)
+returns table (
+  cible        text,
+  nom          text,
+  voiture      text,
+  depart       date,
+  retour       date,
+  statut       text,
+  note         smallint,
+  commentaire  text
+)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select c.cible, c.nom, v.marque || ' ' || v.modele, r.depart, r.retour, r.statut,
+         n.note, n.commentaire
+  from public.reservations r
+  join public.vehicules v on v.id = r.vehicule_id
+  join public.loueurs l on l.user_id = r.loueur_id
+  join public.profiles pc on pc.id = r.client_id
+  cross join lateral (values
+    ('loueur',   l.nom_affiche,                 r.client_id, 1),
+    ('vehicule', v.marque || ' ' || v.modele,   r.client_id, 2),
+    ('client',   pc.nom,                        r.loueur_id, 3)
+  ) as c (cible, nom, auteur, ordre)
+  left join public.notes n on n.reservation_id = r.id and n.cible = c.cible
+  where r.id = p_reservation_id
+    and c.auteur = auth.uid()
+  order by c.ordre;
+$$;
+
+-- Donne une note. Les messages d'erreur sont affichés tels quels à l'utilisateur.
+create or replace function public.noter(
+  p_reservation_id uuid,
+  p_cible          text,
+  p_note           integer,
+  p_commentaire    text default null
+)
+returns public.notes
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  r  public.reservations%rowtype;
+  n  public.notes%rowtype;
+  c  text := nullif(btrim(coalesce(p_commentaire, '')), '');
+begin
+  select * into r from public.reservations where id = p_reservation_id;
+  if not found or auth.uid() is null or auth.uid() not in (r.client_id, r.loueur_id) then
+    raise exception 'Réservation introuvable.' using errcode = 'insufficient_privilege';
+  end if;
+  if p_cible is null
+     or not ((p_cible in ('loueur', 'vehicule') and r.client_id = auth.uid())
+          or (p_cible = 'client' and r.loueur_id = auth.uid())) then
+    raise exception 'Vous ne pouvez pas donner cette note.' using errcode = 'insufficient_privilege';
+  end if;
+  if r.statut <> 'terminee' then
+    raise exception 'On note seulement après une location terminée.' using errcode = 'check_violation';
+  end if;
+  if p_note is null or p_note not between 1 and 5 then
+    raise exception 'La note va de 1 à 5 étoiles.' using errcode = 'check_violation';
+  end if;
+  if length(c) > 300 then
+    raise exception 'Le commentaire fait 300 caractères au plus.' using errcode = 'check_violation';
+  end if;
+  if exists (select 1 from public.notes x where x.reservation_id = r.id and x.cible = p_cible) then
+    raise exception 'Cette note est déjà donnée : on ne note qu''une fois.' using errcode = 'check_violation';
+  end if;
+
+  begin
+    insert into public.notes (reservation_id, auteur_id, cible, note, commentaire)
+    values (r.id, auth.uid(), p_cible, p_note, c)
+    returning * into n;
+  exception when unique_violation then
+    raise exception 'Cette note est déjà donnée : on ne note qu''une fois.' using errcode = 'check_violation';
+  end;
+  return n;
+end;
+$$;
+
+revoke execute on function public.ma_notation(uuid) from public, anon;
+revoke execute on function public.noter(uuid, text, integer, text) from public, anon;
+grant execute on function public.ma_notation(uuid) to authenticated;
+grant execute on function public.noter(uuid, text, integer, text) to authenticated;
+
 commit;
