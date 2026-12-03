@@ -552,6 +552,7 @@ export const textes = {
   // US15 · Gérer les demandes côté loueur
   "mesDemandes": {
     "titre": "Mes demandes",
+    "enAttente": "en attente",
     "chargement": "Chargement de vos demandes…",
     "vide": "Vous n’avez encore reçu aucune demande.",
     "erreur": "Vos demandes n’ont pas pu être chargées. Réessayez.",

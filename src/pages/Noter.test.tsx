@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import Noter from './Noter.tsx'
 import MesReservations from './MesReservations.tsx'
+import { fauxDirect } from '../test/fauxSupabase.ts'
 import { lireAncreNotation, type ANoter } from '../notes/notes.ts'
 import type { MaReservation } from '../reservation/reservation.ts'
 import { textes } from '../textes.ts'
@@ -13,8 +14,10 @@ const etat = {
   rpc: {} as Record<string, { data: unknown; error: unknown }>,
 }
 const rpc = vi.fn(async (nom: string) => etat.rpc[nom] ?? { data: null, error: { code: 'PGRST202' } })
+const direct = fauxDirect()
 vi.mock('../lib/supabase.ts', () => ({
   supabase: () => ({
+    ...direct,
     rpc,
     auth: {
       getSession: async () => ({ data: { session: etat.session }, error: null }),

@@ -4,6 +4,7 @@ import MesReservations from './MesReservations.tsx'
 import type { Fiche } from '../fiche/fiche.ts'
 import { aujourdHui } from '../recherche/recherche.ts'
 import type { Devis, MaReservation } from '../reservation/reservation.ts'
+import { fauxDirect } from '../test/fauxSupabase.ts'
 import { textes } from '../textes.ts'
 
 const t = textes.reservation
@@ -18,8 +19,10 @@ const etat = {
 }
 const rpc = vi.fn(async (nom: string) => etat.rpc[nom] ?? { data: null, error: { code: 'PGRST202' } })
 const insert = vi.fn(() => ({ select: () => ({ single: async () => etat.insertion }) }))
+const direct = fauxDirect()
 vi.mock('../lib/supabase.ts', () => ({
   supabase: () => ({
+    ...direct,
     rpc,
     auth: {
       getSession: async () => ({ data: { session: etat.session }, error: null }),
