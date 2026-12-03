@@ -1603,4 +1603,100 @@ $$;
 
 grant execute on function public.quote(uuid, date, date, text, text[]) to anon, authenticated;
 
+
+-- -----------------------------------------------------------------------------
+-- 16. Autour de moi (US12, YAL-22, RG16)
+-- Distance à vol d'oiseau (haversine, rayon terrestre 6 371 km) entre le client
+-- et la position floutée de l'annonce (± 500 m, flouter_position()). Le client
+-- donne sa position (avec son accord) ou choisit un lieu : centre_du_lieu()
+-- renvoie alors le chef-lieu de la wilaya ou les coordonnées du lieu.
+-- Même règle que la recherche : annonces en_ligne d'un loueur vérifié (RG05),
+-- colonnes publiques seulement ; la position de la voiture n'est pas renvoyée.
+-- -----------------------------------------------------------------------------
+create or replace function public.distance_km(lat1 numeric, lng1 numeric, lat2 numeric, lng2 numeric)
+returns numeric
+language sql
+immutable
+set search_path = ''
+as $$
+  select (2 * 6371 * asin(least(1, sqrt(
+    power(sin(radians((lat2 - lat1)::float8) / 2), 2)
+    + cos(radians(lat1::float8)) * cos(radians(lat2::float8))
+      * power(sin(radians((lng2 - lng1)::float8) / 2), 2)
+  ))))::numeric;
+$$;
+
+create or replace function public.centre_du_lieu(p_type text, p_id bigint)
+returns table (lat numeric, lng numeric)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select w.lat, w.lng from public.wilayas w where p_type = 'wilaya' and w.code = p_id
+  union all
+  select l.lat, l.lng from public.lieux l where p_type <> 'wilaya' and l.type = p_type and l.id = p_id;
+$$;
+
+create or replace function public.voitures_autour(p_lat numeric, p_lng numeric, p_rayon_km numeric)
+returns table (
+  id           uuid,
+  marque       text,
+  modele       text,
+  annee        smallint,
+  categorie    text,
+  boite        text,
+  places       smallint,
+  ville        text,
+  wilaya       smallint,
+  prix_jour    integer,
+  photo        text,
+  loueur_nom   text,
+  loueur_type  text,
+  note         numeric,
+  avis         integer,
+  badge        text,
+  distance_km  numeric
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+#variable_conflict use_column
+begin
+  -- RG16 : rayon de 2 à 300 km.
+  if p_rayon_km is null or p_rayon_km < 2 or p_rayon_km > 300 then
+    raise exception 'Le rayon doit être compris entre 2 et 300 km.' using errcode = 'check_violation';
+  end if;
+  if p_lat is null or p_lng is null or p_lat not between -90 and 90 or p_lng not between -180 and 180 then
+    raise exception 'Position invalide.' using errcode = 'check_violation';
+  end if;
+
+  return query
+  select v.id, v.marque, v.modele, v.annee, v.categorie, v.boite, v.places, v.ville, v.wilaya,
+         v.prix_jour,
+         (select p.chemin from public.vehicule_photos p
+           where p.vehicule_id = v.id
+           order by (p.emplacement = 'av34') desc, p.emplacement
+           limit 1),
+         l.nom_affiche, l.type,
+         n.moyenne, coalesce(n.nombre, 0),
+         (select m.badge from public.market(v.categorie, v.prix_jour, v.id) m),
+         round(d.km, 1)
+  from public.vehicules v
+  cross join lateral (select public.distance_km(p_lat, p_lng, v.lat, v.lng) as km) d
+  join public.loueurs l on l.user_id = v.loueur_id
+  left join public.notes_moyennes n on n.cible = 'loueur' and n.cible_id = v.loueur_id
+  where v.statut = 'en_ligne'
+    and public.loueur_verifie(v.loueur_id)
+    and d.km <= p_rayon_km
+  order by d.km, v.id;
+end;
+$$;
+
+grant execute on function public.distance_km(numeric, numeric, numeric, numeric) to anon, authenticated;
+grant execute on function public.centre_du_lieu(text, bigint) to anon, authenticated;
+grant execute on function public.voitures_autour(numeric, numeric, numeric) to anon, authenticated;
+
 commit;
