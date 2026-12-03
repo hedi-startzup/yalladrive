@@ -78,7 +78,7 @@ interface ErreurSupabase {
   message?: string
 }
 
-function echec(quoi: string, e: ErreurSupabase): ErreurReservation {
+export function echec(quoi: string, e: ErreurSupabase): ErreurReservation {
   const code = e.code ?? ''
   if (['PGRST202', 'PGRST205', '42883', '42P01'].includes(code)) return new ErreurReservation('base_absente')
   if (code === '23P01') return new ErreurReservation('deja_reservee')
