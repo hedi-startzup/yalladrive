@@ -1,4 +1,5 @@
 import { useEffect, useId, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { libelleDistance } from '../autour/autour.ts'
 import FiltresRecherche from '../composants/FiltresRecherche.tsx'
 import { Bouton, Champ, MessageErreur } from '../composants/Formulaire.tsx'
 import { AUCUN_FILTRE, filtrer, trier, type Filtres, type Tri } from '../recherche/filtres.ts'
@@ -24,7 +25,6 @@ import { textes } from '../textes.ts'
 
 const t = textes.recherche
 const dinars = new Intl.NumberFormat('fr-DZ')
-const kilometres = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 })
 const dateLongue = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long' })
 const afficherDate = (iso: string) => dateLongue.format(new Date(`${iso}T12:00:00`))
 
@@ -230,6 +230,10 @@ export default function Rechercher() {
           </Bouton>
         </form>
 
+        <a href="#autour" className="inline-flex min-h-11 items-center text-vert underline underline-offset-2">
+          {t.versAutour}
+        </a>
+
         <Resultats etat={resultats} reessayer={() => {
           if (lieu) void lancer(lieu, depart, retour)
         }} />
@@ -281,7 +285,7 @@ function ListeVoitures({ etat }: { etat: Extract<EtatResultats, { genre: 'donnee
       <ul className="flex flex-col gap-4">
         {voitures.map((v) => (
           <li key={v.id}>
-            <CarteVoiture voiture={v} distance={triActif === 'proche'} lien={lienFiche(v.id, { depart: etat.depart, retour: etat.retour })} />
+            <CarteVoiture voiture={v} distance={triActif === 'proche' && typeof v.distance_km === 'number' ? libelleDistance(v.distance_km) : undefined} lien={lienFiche(v.id, { depart: etat.depart, retour: etat.retour })} />
           </li>
         ))}
       </ul>
@@ -289,7 +293,14 @@ function ListeVoitures({ etat }: { etat: Extract<EtatResultats, { genre: 'donnee
   )
 }
 
-export function CarteVoiture({ voiture: v, lien, distance = false }: { voiture: Voiture; lien?: string; distance?: boolean }) {
+// Sans dates (Autour de moi, US12) : ni jours ni total ; avec une distance à la place.
+type CarteProps = {
+  voiture: Omit<Voiture, 'jours' | 'total'> & Partial<Pick<Voiture, 'jours' | 'total'>>
+  lien?: string
+  distance?: string
+}
+
+export function CarteVoiture({ voiture: v, lien, distance }: CarteProps) {
   const badge = libelleBadge(v.badge)
   const titre = `${v.marque} ${v.modele}`
   return (
@@ -318,17 +329,15 @@ export function CarteVoiture({ voiture: v, lien, distance = false }: { voiture: 
         <p className="text-sm">
           {v.loueur_nom} · {v.loueur_type === 'pro' ? t.agence : t.particulier} · {libelleNote(v.note, v.avis)}
         </p>
-        {distance && typeof v.distance_km === 'number' && (
-          <p className="text-sm text-vert-fonce/70">{textes.filtres.distance.replace('{n}', kilometres.format(v.distance_km))}</p>
-        )}
         <p>
           <span className="text-xl font-semibold">{dinars.format(v.prix_jour)}</span> {t.parJour}
         </p>
-        {v.total !== null && (
+        {v.total != null && v.jours != null && (
           <p className="font-semibold">
             {(v.jours === 1 ? t.totalPourUn : t.totalPour.replace('{n}', String(v.jours))).replace('{montant}', dinars.format(v.total))}
           </p>
         )}
+        {distance && <p className="text-sm font-semibold text-vert">{distance}</p>}
       </div>
     </article>
   )

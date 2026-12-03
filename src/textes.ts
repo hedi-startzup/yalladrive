@@ -189,7 +189,36 @@ export const textes = {
       "dates": "Choisissez vos dates de départ et de retour.",
       "departPasse": "Le départ ne peut pas être dans le passé.",
       "retourAvantDepart": "Le retour doit être au moins un jour après le départ."
-    }
+    },
+    "versAutour": "Voir les voitures autour de moi"
+  },
+
+  // US12 · Trouver les voitures autour de moi
+  "autour": {
+    "titre": "Autour de moi",
+    "intro": "Les voitures les plus proches, à vol d’oiseau. La position de chaque voiture est approximative (à 500 m près).",
+    "utiliserPosition": "Utiliser ma position",
+    "positionEnCours": "Recherche de votre position…",
+    "positionUtilisee": "Autour de votre position",
+    "positionRefusee": "Vous n’avez pas autorisé la position. Saisissez plutôt une ville.",
+    "positionIndisponible": "Votre position n’a pas pu être trouvée. Saisissez plutôt une ville.",
+    "ou": "ou",
+    "ville": "Une ville, un quartier ou une wilaya",
+    "aideVille": "Ex. hyd pour Hydra.",
+    "autourDe": "Autour de {lieu}",
+    "changer": "Changer de lieu",
+    "rayon": "Rayon : {km} km",
+    "chargement": "Recherche des voitures proches…",
+    "resultats": { "une": "1 voiture à moins de {km} km", "plusieurs": "{n} voitures à moins de {km} km" },
+    "vide": "Aucune voiture à moins de {km} km.",
+    "elargir": "Élargir à {km} km",
+    "videMax": "Aucune voiture à moins de 300 km. Essayez un autre lieu.",
+    "erreur": "Les voitures proches n’ont pas pu être chargées. Vérifiez votre connexion et réessayez.",
+    "baseAbsente": "« Autour de moi » sera disponible dès que la base de données sera à jour.",
+    "lieuInconnu": "Ce lieu n’a pas de coordonnées. Choisissez-en un autre.",
+    "reessayer": "Réessayer",
+    "distance": "À {km} km",
+    "distanceProche": "À moins d’1 km"
   },
 
   // US10 · Filtrer et trier les résultats
@@ -206,8 +235,7 @@ export const textes = {
     "tris": { "prix": "Prix croissant", "note": "Meilleure note", "proche": "Plus proche" },
     "effacer": "Effacer les filtres",
     "aucun": "Aucune voiture ne correspond à ces filtres.",
-    "indisponible": "Les choix grisés seront bientôt disponibles.",
-    "distance": "à environ {n} km"
+    "indisponible": "Les choix grisés seront bientôt disponibles."
   },
 
   // US11 · Consulter la fiche d'une voiture

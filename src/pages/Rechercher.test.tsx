@@ -1,3 +1,4 @@
+import { libelleDistance } from '../autour/autour.ts'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import Rechercher from './Rechercher.tsx'
 import { aujourdHui, type Lieu, type Voiture } from '../recherche/recherche.ts'
@@ -214,7 +215,7 @@ describe('US10 · Filtrer et trier les résultats', () => {
     expect(ordre()).toEqual(['Kia', 'Dacia', 'Renault'])
     fireEvent.change(tri, { target: { value: 'proche' } })
     expect(ordre()).toEqual(['Dacia', 'Kia', 'Renault'])
-    expect(screen.getAllByRole('article')[0]).toHaveTextContent('à environ 1 km')
+    expect(screen.getAllByRole('article')[0]).toHaveTextContent(libelleDistance(1.2))
   })
 
   it('grise les choix que la base ne fournit pas encore', async () => {
