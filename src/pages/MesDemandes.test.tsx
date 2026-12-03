@@ -144,13 +144,15 @@ describe('US15 · Mes demandes', () => {
 })
 
 describe('US15 · Mes réservations, côté client', () => {
-  const reservation = { ...demande, vehicule_id: 'v-1', ville: 'Hydra', wilaya_nom: 'Alger', loueur_nom: 'Karim', equipements: [], total: 18200, acompte: 4325 }
+  const reservation = { ...demande, vehicule_id: 'v-1', ville: 'Hydra', wilaya_nom: 'Alger', loueur_nom: 'Karim', equipements: [], total: 18200, acompte: 4325, paiement: 'reussi' }
 
   it('RG13 : téléphone du loueur et WhatsApp après acceptation, rien avant', async () => {
     etat.rpc.contacts_reservations = ok([{ reservation_id: 'r-1', telephone: '+213550000001' }])
     etat.rpc.mes_reservations = ok([reservation])
     const avant = render(<MesReservations />)
-    expect(within(await screen.findByRole('listitem')).queryByRole('link')).not.toBeInTheDocument()
+    const ligne = await screen.findByRole('listitem')
+    expect(within(ligne).queryByRole('link', { name: 'Appeler Karim' })).not.toBeInTheDocument()
+    expect(within(ligne).queryByRole('link', { name: textes.contact.whatsapp })).not.toBeInTheDocument()
     avant.unmount()
 
     etat.rpc.mes_reservations = ok([{ ...reservation, statut: 'acceptee' }])

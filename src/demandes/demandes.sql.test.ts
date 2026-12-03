@@ -13,6 +13,7 @@ const LOGAN = '00000000-0000-4000-8000-000000000c12'
 const DE_LINA = '00000000-0000-4000-8000-000000000e01'
 const DE_SARA = '00000000-0000-4000-8000-000000000e02' // mêmes dates, même voiture
 const ANCIENNE = '00000000-0000-4000-8000-000000000e03'
+const IMPAYEE = '00000000-0000-4000-8000-000000000e05' // carte, acompte pas encore payé
 const CHEZ_AMINE = '00000000-0000-4000-8000-000000000e04'
 
 let db: PGlite
@@ -40,11 +41,14 @@ beforeAll(async () => {
        16, 'Hydra', 36.74, 3.03, 4500, 30000, 'partenaire', true, '12345 121 16', 'en_ligne'),
       ('${LOGAN}', '${AMINE}', 'Dacia', 'Logan', 2020, 'berline', 'essence', 'manuelle', 5,
        16, 'Alger', 36.74, 3.03, 4000, 30000, 'loueur', false, '54321 120 16', 'en_ligne');
-    insert into public.reservations (id, vehicule_id, client_id, loueur_id, depart, retour, mode_paiement, statut, net) values
-      ('${DE_LINA}', '${CLIO}', '${LINA}', '${KARIM}', current_date + 10, current_date + 13, 'carte', 'en_attente', 13875),
-      ('${DE_SARA}', '${CLIO}', '${SARA}', '${KARIM}', current_date + 11, current_date + 14, 'especes', 'en_attente', 12000),
-      ('${ANCIENNE}', '${CLIO}', '${SARA}', '${KARIM}', current_date - 10, current_date - 8, 'carte', 'terminee', 8000),
-      ('${CHEZ_AMINE}', '${LOGAN}', '${LINA}', '${AMINE}', current_date + 20, current_date + 22, 'carte', 'en_attente', 7000);
+    insert into public.reservations (id, vehicule_id, client_id, loueur_id, depart, retour, mode_paiement, statut, net, acompte) values
+      ('${DE_LINA}', '${CLIO}', '${LINA}', '${KARIM}', current_date + 10, current_date + 13, 'carte', 'en_attente', 13875, 4325),
+      ('${DE_SARA}', '${CLIO}', '${SARA}', '${KARIM}', current_date + 11, current_date + 14, 'especes', 'en_attente', 12000, 0),
+      ('${ANCIENNE}', '${CLIO}', '${SARA}', '${KARIM}', current_date - 10, current_date - 8, 'carte', 'terminee', 8000, 2000),
+      ('${CHEZ_AMINE}', '${LOGAN}', '${LINA}', '${AMINE}', current_date + 20, current_date + 22, 'carte', 'en_attente', 7000, 2000),
+      ('${IMPAYEE}', '${CLIO}', '${SARA}', '${KARIM}', current_date + 30, current_date + 32, 'carte', 'en_attente', 9000, 2500);
+    insert into public.paiements (reservation_id, montant, statut, reference) values
+      ('${DE_LINA}', 4325, 'reussi', 'SIM-1'), ('${ANCIENNE}', 2000, 'reussi', 'SIM-2'), ('${CHEZ_AMINE}', 2000, 'reussi', 'SIM-3');
     insert into public.notes (reservation_id, auteur_id, cible, note) values ('${ANCIENNE}', '${KARIM}', 'client', 4);
     `,
   )
@@ -90,6 +94,13 @@ describe('US15 · demandes du loueur', () => {
   it('ne montre jamais les demandes d’un autre loueur, ni rien à un client', async () => {
     expect((await demandes(AMINE)).map((d) => d.id)).toEqual([CHEZ_AMINE])
     expect(await demandes(LINA)).toEqual([])
+  })
+
+  it('US16 : une demande par carte reste cachée et bloquée tant que l’acompte n’est pas payé', async () => {
+    expect((await demandes(KARIM)).map((d) => d.id)).not.toContain(IMPAYEE)
+    await expect(passer(KARIM, IMPAYEE, 'acceptee')).rejects.toThrow(/introuvable/)
+    await en(SARA, 'select public.payer_acompte($1)', [IMPAYEE])
+    expect((await demandes(KARIM)).map((d) => d.id)).toContain(IMPAYEE)
   })
 
   it('refuse un visiteur', async () => {

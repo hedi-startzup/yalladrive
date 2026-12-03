@@ -5,7 +5,7 @@ import { afficherDate, couleurStatut, nbJours } from '../demandes/affichage.ts'
 import { contactsReservations, telephoneVisible, type Contacts } from '../demandes/demandes.ts'
 import { useSession } from '../lib/useSession.ts'
 import { urlPhoto } from '../recherche/recherche.ts'
-import { ErreurReservation, mesReservations, type MaReservation } from '../reservation/reservation.ts'
+import { ErreurReservation, lienPaiement, mesReservations, type MaReservation } from '../reservation/reservation.ts'
 import { textes } from '../textes.ts'
 
 const t = textes.mesReservations
@@ -94,6 +94,7 @@ export default function MesReservations() {
                 {[r.ville, r.mode_paiement === 'carte' ? t.carte : t.especes, r.remise === 'aeroport' ? t.aeroport : null].filter(Boolean).join(' · ')}
               </p>
               {r.total !== null && <p className="text-sm font-semibold">{t.total.replace('{montant}', dinars.format(r.total))}</p>}
+              <Paiement r={r} />
               {/* US15 · RG13 : téléphone du loueur après acceptation. */}
               {telephoneVisible(r.statut) && (
                 <Contact
@@ -131,6 +132,23 @@ export default function MesReservations() {
         {contenu}
       </main>
       <footer className="px-5 py-4 text-sm text-vert-fonce/70">{textes.pied}</footer>
+    </div>
+  )
+}
+
+// US16 : état de l'acompte (simulation, RG11), seulement pour le paiement par carte.
+function Paiement({ r }: { r: MaReservation }) {
+  if (r.mode_paiement !== 'carte' || r.acompte === null) return null
+  const montant = dinars.format(r.acompte)
+  if (r.paiement === 'reussi') return <p className="text-sm">{t.paiements.reussi.replace('{montant}', montant)}</p>
+  if (r.paiement === 'rembourse') return <p className="text-sm">{t.paiements.rembourse.replace('{montant}', montant)}</p>
+  if (r.statut !== 'en_attente') return null
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="text-sm font-semibold text-rouge">{t.paiements.aPayer}</p>
+      <a href={lienPaiement(r.id)} className="inline-flex min-h-11 items-center justify-center self-start rounded-lg bg-vert px-4 font-semibold text-blanc">
+        {t.payer}
+      </a>
     </div>
   )
 }

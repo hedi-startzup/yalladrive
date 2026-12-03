@@ -603,8 +603,28 @@ create view public.notes_moyennes as
 -- 6. Fonctions métier
 -- -----------------------------------------------------------------------------
 
+-- US16 (RG11) : une demande n'est envoyée au loueur qu'une fois l'acompte payé.
+-- Vrai en espèces (rien à payer en ligne) ou si un paiement a été enregistré
+-- (réussi, ou remboursé après un refus). SECURITY DEFINER : appelée par la règle
+-- d'accès de reservations, elle lit paiements sans repasser par cette règle.
+create or replace function public.acompte_regle(p_reservation_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1 from public.reservations r
+    where r.id = p_reservation_id
+      and (r.mode_paiement = 'especes'
+           or exists (select 1 from public.paiements p where p.reservation_id = r.id))
+  );
+$$;
+
 -- RG12 : seul le loueur fait avancer sa réservation, et seulement par une
 -- transition permise. Un refus rembourse l'acompte (simulation, RG11).
+-- Une demande par carte dont l'acompte n'est pas payé n'existe pas pour lui (US16).
 create or replace function public.changer_statut(reservation_id uuid, nouveau text)
 returns public.reservations
 language plpgsql
@@ -615,7 +635,7 @@ declare
   r public.reservations%rowtype;
 begin
   select * into r from public.reservations where id = changer_statut.reservation_id for update;
-  if not found or r.loueur_id is distinct from auth.uid() then
+  if not found or r.loueur_id is distinct from auth.uid() or not public.acompte_regle(r.id) then
     raise exception 'Réservation introuvable.' using errcode = 'insufficient_privilege';
   end if;
 
@@ -931,12 +951,16 @@ create policy "le loueur gère les documents de ses annonces" on public.vehicule
 -- reservations : lues par le client, le loueur et l'admin. Le client crée la
 -- demande (le déclencheur preparer_reservation complète et vérifie) ; le statut
 -- ne change que par changer_statut(). Aucun droit UPDATE ni DELETE.
+-- US16 : le loueur ne voit une demande par carte qu'une fois l'acompte payé.
 grant select on public.reservations to authenticated;
 grant insert (vehicule_id, depart, retour, remise, equipements, mode_paiement)
   on public.reservations to authenticated;
+drop policy if exists "réservation lisible par ses deux parties et l'admin" on public.reservations;
 create policy "réservation lisible par ses deux parties et l'admin" on public.reservations
   for select to authenticated using (
-    client_id = auth.uid() or loueur_id = auth.uid() or public.est_admin()
+    client_id = auth.uid()
+    or (loueur_id = auth.uid() and public.acompte_regle(id))
+    or public.est_admin()
   );
 create policy "le client crée sa demande" on public.reservations
   for insert to authenticated with check (client_id = auth.uid());
@@ -1354,7 +1378,12 @@ grant execute on function public.fiche_voiture(uuid, date, date) to anon, authen
 --   → base, equipements, aeroport, location, commission, prime, frais,
 --     total, acompte, net, jours (entiers, en DA)
 -- Ici : la liste « Mes réservations » du client connecté.
+-- paiement (US16) : null tant que l'acompte par carte n'est pas payé (et en
+-- espèces), puis 'reussi', ou 'rembourse' après un refus ; net : le reste payé
+-- au loueur à la remise des clés (quote(), RG10).
+-- Le « drop » permet de relancer cette section : la liste des colonnes a changé.
 -- -----------------------------------------------------------------------------
+drop function if exists public.mes_reservations();
 create or replace function public.mes_reservations()
 returns table (
   id             uuid,
@@ -1375,7 +1404,9 @@ returns table (
   statut         text,
   total          integer,
   acompte        integer,
-  created_at     timestamptz
+  created_at     timestamptz,
+  paiement       text,
+  net            integer
 )
 language sql
 stable
@@ -1389,7 +1420,12 @@ as $$
            limit 1),
          v.ville, w.nom_fr, l.nom_affiche,
          r.depart, r.retour, r.retour - r.depart,
-         r.remise, r.equipements, r.mode_paiement, r.statut, r.total, r.acompte, r.created_at
+         r.remise, r.equipements, r.mode_paiement, r.statut, r.total, r.acompte, r.created_at,
+         (select pa.statut from public.paiements pa
+           where pa.reservation_id = r.id
+           order by pa.created_at desc
+           limit 1),
+         r.net
   from public.reservations r
   join public.vehicules v on v.id = r.vehicule_id
   join public.loueurs l on l.user_id = r.loueur_id
@@ -1772,6 +1808,55 @@ grant execute on function public.distance_km(numeric, numeric, numeric, numeric)
 grant execute on function public.centre_du_lieu(text, bigint) to anon, authenticated;
 grant execute on function public.voitures_autour(numeric, numeric, numeric) to anon, authenticated;
 
+
+-- -----------------------------------------------------------------------------
+-- 17. Paiement simulé de l'acompte (US16, YAL-26, RG11)
+-- Exercice de formation : aucun argent n'est débité, aucune donnée de carte
+-- n'est demandée ni enregistrée. Le client d'une demande par carte en attente
+-- « paie » son acompte : un paiement réussi est enregistré, du montant calculé
+-- par quote() à l'enregistrement de la demande. À partir de là seulement, le
+-- loueur voit la demande (acompte_regle(), section 6). Un refus du loueur passe
+-- le paiement à « rembourse » (changer_statut(), section 6).
+-- -----------------------------------------------------------------------------
+create or replace function public.payer_acompte(p_reservation_id uuid)
+returns public.paiements
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  r public.reservations%rowtype;
+  p public.paiements%rowtype;
+begin
+  select * into r from public.reservations where id = p_reservation_id for update;
+  if not found or r.client_id is distinct from auth.uid() then
+    raise exception 'Réservation introuvable.' using errcode = 'insufficient_privilege';
+  end if;
+  if r.mode_paiement <> 'carte' then
+    raise exception 'En espèces, tout est payé au loueur à la remise des clés : rien à payer en ligne.'
+      using errcode = 'check_violation';
+  end if;
+  if exists (select 1 from public.paiements pa where pa.reservation_id = r.id) then
+    raise exception 'L''acompte de cette demande est déjà payé.' using errcode = 'check_violation';
+  end if;
+  if r.statut <> 'en_attente' then
+    raise exception 'Cette demande n''attend plus de paiement.' using errcode = 'check_violation';
+  end if;
+  if r.acompte is null then
+    raise exception 'Le montant de l''acompte n''est pas calculé.' using errcode = 'check_violation';
+  end if;
+
+  insert into public.paiements (reservation_id, montant, statut, reference)
+  values (r.id, r.acompte, 'reussi',
+          'SIM-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 10)))
+  returning * into p;
+  return p;
+end;
+$$;
+
+revoke execute on function public.payer_acompte(uuid) from public, anon;
+grant execute on function public.payer_acompte(uuid) to authenticated;
+
 -- -----------------------------------------------------------------------------
 -- 17. Dossier de vérification (US05, YAL-15, RG03, RG04)
 -- -----------------------------------------------------------------------------
@@ -1900,6 +1985,7 @@ as $$
   join public.profiles c on c.id = r.client_id
   left join public.notes_moyennes n on n.cible = 'client' and n.cible_id = r.client_id
   where r.loueur_id = auth.uid()
+    and public.acompte_regle(r.id)  -- US16 : pas avant le paiement de l'acompte
   order by array_position(array['en_attente', 'en_cours', 'acceptee', 'terminee', 'refusee'], r.statut),
            r.depart, r.id;
 $$;
