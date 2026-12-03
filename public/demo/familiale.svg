@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Illustration : voiture familiale">
+<rect width="400" height="300" fill="#e6f2ec"/><rect y="232" width="400" height="68" fill="#cfd8d3"/>
+<path d="M45 208 L48 160 L95 150 L130 110 L330 108 L345 150 L355 160 L358 208 Z" fill="#b07d2b" stroke="#1f2a24" stroke-width="3" stroke-linejoin="round"/>
+<path d="M140 120 L320 118 L332 150 L112 151 Z" fill="#bfe0f0" stroke="#1f2a24" stroke-width="2"/>
+<circle cx="115" cy="208" r="26" fill="#22262b"/><circle cx="115" cy="208" r="11" fill="#c9ccd1"/><circle cx="290" cy="208" r="26" fill="#22262b"/><circle cx="290" cy="208" r="11" fill="#c9ccd1"/>
+<text x="200" y="272" text-anchor="middle" font-family="sans-serif" font-size="16" fill="#1f2a24">Photo d’illustration</text>
+</svg>

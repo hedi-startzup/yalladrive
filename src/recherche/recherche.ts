@@ -139,6 +139,12 @@ export function libelleNote(note: number | null, avis: number): string {
 
 export const BUCKET_PHOTOS = 'photos-vehicules'
 
-export function urlPhoto(chemin: string, client: SupabaseClient = supabase()): string {
-  return client.storage.from(BUCKET_PHOTOS).getPublicUrl(chemin).data.publicUrl
+/**
+ * Adresse d'une photo de voiture. Un chemin qui commence par « / » est une
+ * photo d'illustration servie par l'application (public/demo, données de test
+ * d'US03) ; sinon c'est un fichier de l'espace photos-vehicules.
+ */
+export function urlPhoto(chemin: string, client?: SupabaseClient): string {
+  if (chemin.startsWith('/')) return chemin
+  return (client ?? supabase()).storage.from(BUCKET_PHOTOS).getPublicUrl(chemin).data.publicUrl
 }

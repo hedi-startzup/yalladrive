@@ -8,6 +8,7 @@ import {
   nombreVoitures,
   rechercherVoitures,
   suggererLieux,
+  urlPhoto,
   verifierDates,
   type Lieu,
 } from './recherche.ts'
@@ -62,6 +63,22 @@ describe('libellés', () => {
     expect(libelleBadge(null)).toBeNull()
     expect(libelleBadge('bonne_affaire')).toBe('Bonne affaire')
     expect(libelleBadge('Prix du marché')).toBe('Prix du marché')
+  })
+})
+
+describe('urlPhoto', () => {
+  it('sert telle quelle une photo d’illustration de l’application (données de test US03)', () => {
+    const getPublicUrl = vi.fn()
+    const client = { storage: { from: () => ({ getPublicUrl }) } } as unknown as SupabaseClient
+    expect(urlPhoto('/demo/citadine.svg', client)).toBe('/demo/citadine.svg')
+    expect(getPublicUrl).not.toHaveBeenCalled()
+  })
+  it('demande l’adresse publique au stockage pour une photo envoyée par un loueur', () => {
+    const getPublicUrl = vi.fn(() => ({ data: { publicUrl: 'https://photos.test/v1/av34.webp' } }))
+    const from = vi.fn(() => ({ getPublicUrl }))
+    const client = { storage: { from } } as unknown as SupabaseClient
+    expect(urlPhoto('v1/av34.webp', client)).toBe('https://photos.test/v1/av34.webp')
+    expect(from).toHaveBeenCalledWith('photos-vehicules')
   })
 })
 

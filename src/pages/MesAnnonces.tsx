@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { textes } from '../textes.ts'
 import { supabase } from '../lib/supabase.ts'
-import { BUCKETS, estBaseAbsente } from '../annonce/envoyer.ts'
+import { estBaseAbsente } from '../annonce/envoyer.ts'
+import { urlPhoto } from '../recherche/recherche.ts'
 
 const t = textes.mesAnnonces
 
@@ -109,12 +110,12 @@ export default function MesAnnonces() {
             <ul className="space-y-3">
               {etat.annonces.map((a) => {
                 const photo = a.vehicule_photos.find((p) => p.emplacement === 'av34') ?? a.vehicule_photos[0]
-                const urlPhoto = photo ? supabase().storage.from(BUCKETS.photos).getPublicUrl(photo.chemin).data.publicUrl : null
+                const adressePhoto = photo ? urlPhoto(photo.chemin) : null
                 return (
                   <li key={a.id} className="flex gap-3 rounded-lg border border-vert-fonce/20 p-3">
                     <div className="size-20 shrink-0 overflow-hidden rounded-md bg-menthe/20">
-                      {urlPhoto && (
-                        <img src={urlPhoto} alt={`${a.marque} ${a.modele} ${a.annee}`} loading="lazy" className="size-full object-cover" />
+                      {adressePhoto && (
+                        <img src={adressePhoto} alt={`${a.marque} ${a.modele} ${a.annee}`} loading="lazy" className="size-full object-cover" />
                       )}
                     </div>
                     <div className="min-w-0 flex-1">

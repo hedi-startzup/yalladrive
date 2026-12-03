@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Illustration : voiture économique">
+<rect width="400" height="300" fill="#e6f2ec"/><rect y="232" width="400" height="68" fill="#cfd8d3"/>
+<path d="M70 205 L80 170 L130 165 L165 128 L250 125 L290 165 L330 172 L335 205 Z" fill="#2f8f6b" stroke="#1f2a24" stroke-width="3" stroke-linejoin="round"/>
+<path d="M175 136 L245 134 L275 165 L150 166 Z" fill="#bfe0f0" stroke="#1f2a24" stroke-width="2"/>
+<circle cx="115" cy="208" r="26" fill="#22262b"/><circle cx="115" cy="208" r="11" fill="#c9ccd1"/><circle cx="290" cy="208" r="26" fill="#22262b"/><circle cx="290" cy="208" r="11" fill="#c9ccd1"/>
+<text x="200" y="272" text-anchor="middle" font-family="sans-serif" font-size="16" fill="#1f2a24">Photo d’illustration</text>
+</svg>
