@@ -52,5 +52,37 @@ export function creerFauxSupabase(sessionInitiale: Session | null = null, admin 
   const rpc = vi.fn(async (nom: string) =>
     nom === 'est_admin' ? { data: admin, error: null } : { data: null, error: { code: 'PGRST202' } },
   )
-  return { auth, rpc }
+  return { auth, rpc, ...fauxDirect() }
+}
+
+// US17 : canaux temps réel. emettre() joue un changement reçu sur une table.
+export function fauxDirect() {
+  type Ecoute = { type: string; table?: string; rappel: (m: unknown) => void }
+  type Canal = { on: (type: string, filtre: { table?: string }, rappel: (m: unknown) => void) => Canal; subscribe: () => Canal }
+  const ouverts = new Map<Canal, Ecoute[]>()
+  const channel = vi.fn((_nom: string): Canal => {
+    const ecoutes: Ecoute[] = []
+    const canal: Canal = {
+      on: (type, filtre, rappel) => {
+        ecoutes.push({ type, table: filtre.table, rappel })
+        return canal
+      },
+      subscribe: () => canal,
+    }
+    ouverts.set(canal, ecoutes)
+    return canal
+  })
+  const removeChannel = vi.fn(async (canal: Canal) => {
+    ouverts.delete(canal)
+    return 'ok'
+  })
+  const jouer = (type: string, garder: (e: Ecoute) => boolean, m: unknown) =>
+    [...ouverts.values()].flat().filter((e) => e.type === type && garder(e)).forEach((e) => e.rappel(m))
+  return {
+    channel,
+    removeChannel,
+    ouverts,
+    changer: (table: string) => jouer('postgres_changes', (e) => e.table === table, {}),
+    systeme: (status: string) => jouer('system', () => true, { status }),
+  }
 }

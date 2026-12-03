@@ -2112,4 +2112,22 @@ revoke execute on function public.noter(uuid, text, integer, text) from public, 
 grant execute on function public.ma_notation(uuid) to authenticated;
 grant execute on function public.noter(uuid, text, integer, text) to authenticated;
 
+-- -----------------------------------------------------------------------------
+-- 20. Temps réel des paiements (US17, YAL-27)
+-- En carte, le loueur ne voit une demande qu'une fois l'acompte payé (US16) :
+-- rien ne change alors dans reservations, c'est la ligne de paiements qui
+-- arrive. La RLS de paiements s'applique : chacun ne reçoit que les siens.
+-- Se relance sans erreur.
+-- -----------------------------------------------------------------------------
+do $$
+begin
+  if not exists (
+    select 1 from pg_catalog.pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'paiements'
+  ) then
+    alter publication supabase_realtime add table public.paiements;
+  end if;
+end;
+$$;
+
 commit;

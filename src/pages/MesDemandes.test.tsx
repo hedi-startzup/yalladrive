@@ -3,6 +3,7 @@ import MesDemandes from './MesDemandes.tsx'
 import MesReservations from './MesReservations.tsx'
 import type { Demande } from '../demandes/demandes.ts'
 import type { Statut } from '../reservation/reservation.ts'
+import { fauxDirect } from '../test/fauxSupabase.ts'
 import { textes } from '../textes.ts'
 
 const t = textes.mesDemandes
@@ -10,8 +11,10 @@ const t = textes.mesDemandes
 type Reponse = { data: unknown; error: unknown }
 const etat = { session: { user: { id: 'u-karim' } } as unknown, rpc: {} as Record<string, Reponse> }
 const rpc = vi.fn(async (nom: string, _args?: unknown) => etat.rpc[nom] ?? { data: null, error: { code: 'PGRST202' } })
+const direct = fauxDirect()
 vi.mock('../lib/supabase.ts', () => ({
   supabase: () => ({
+    ...direct,
     rpc,
     auth: {
       getSession: async () => ({ data: { session: etat.session }, error: null }),

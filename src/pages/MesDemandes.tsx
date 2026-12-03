@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import Contact from '../composants/Contact.tsx'
 import { Bouton, MessageErreur } from '../composants/Formulaire.tsx'
 import {
@@ -12,6 +12,7 @@ import {
   type Demande,
 } from '../demandes/demandes.ts'
 import { afficherDate, couleurStatut, nbJours } from '../demandes/affichage.ts'
+import { useEnDirect } from '../demandes/enDirect.ts'
 import { useSession } from '../lib/useSession.ts'
 import { libelleNote, urlPhoto } from '../recherche/recherche.ts'
 import { ErreurReservation } from '../reservation/reservation.ts'
@@ -33,7 +34,10 @@ export default function MesDemandes() {
   const session = useSession()
   const connecte = session.etat === 'connecte'
   const [etat, setEtat] = useState<Etat>({ genre: 'chargement' })
-  const [essai, setEssai] = useState(0)
+  // discret : relecture venue du direct, qui n'efface pas la liste si elle échoue.
+  const [essai, setEssai] = useState({ n: 0, discret: false })
+  const relire = useCallback(() => setEssai((e) => ({ n: e.n + 1, discret: false })), [])
+  useEnDirect(connecte, useCallback(() => setEssai((e) => ({ n: e.n + 1, discret: true })), []))
   const [information, setInformation] = useState<string | null>(null)
 
   useEffect(() => {
@@ -44,7 +48,9 @@ export default function MesDemandes() {
         if (encore) setEtat({ genre: 'donnees', liste, contacts })
       })
       .catch((e: unknown) => {
-        if (encore) setEtat({ genre: e instanceof ErreurReservation && e.raison === 'base_absente' ? 'base_absente' : 'erreur' })
+        if (!encore) return
+        const suivant: Etat = { genre: e instanceof ErreurReservation && e.raison === 'base_absente' ? 'base_absente' : 'erreur' }
+        setEtat((avant) => (essai.discret && avant.genre === 'donnees' ? avant : suivant))
       })
     return () => {
       encore = false
@@ -55,7 +61,7 @@ export default function MesDemandes() {
     setInformation(null)
     await changerStatut(id, action)
     setInformation(t.actions[action].fait)
-    setEssai((n) => n + 1)
+    relire()
   }
 
   let contenu: ReactNode
@@ -80,7 +86,7 @@ export default function MesDemandes() {
         <MessageErreur>{t.erreur}</MessageErreur>
         <Bouton variante="lien" onClick={() => {
           setEtat({ genre: 'chargement' })
-          setEssai((n) => n + 1)
+          relire()
         }}>{tr.reessayer}</Bouton>
       </div>
     )
@@ -111,7 +117,7 @@ export default function MesDemandes() {
           {connecte && etat.genre === 'donnees' && (
             <Bouton variante="lien" onClick={() => {
               setInformation(null)
-              setEssai((n) => n + 1)
+              relire()
             }}>{tr.actualiser}</Bouton>
           )}
         </div>
