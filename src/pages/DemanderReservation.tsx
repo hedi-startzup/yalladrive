@@ -144,7 +144,7 @@ function Formulaire({ fiche: f, verif, datesInitiales }: { fiche: Fiche; verif: 
     const disponible = estDisponible(f.id, { depart: d, retour: r })
     const montants = chargerDevis(f.id, { depart: d, retour: r, remise: rem as Remise, equipements: eq ? eq.split(',') : [] })
       .catch((e: unknown) => {
-        // quote() n'existe pas encore (US13) : pas de montants, mais les dates restent vérifiées.
+        // quote() pas encore exécutée dans Supabase : pas de montants, mais les dates restent vérifiées.
         if (e instanceof ErreurReservation && e.raison === 'base_absente') return null
         throw e
       })

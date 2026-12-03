@@ -18,10 +18,9 @@
 --   8. Stockage : photos-vehicules (public) et documents (privé, RG04)
 --   9. Temps réel sur reservations (US17)
 --
--- Laissé aux stories suivantes, sur ce même fichier :
---   - quote()   : calcul des montants (US13, RG10) ; les colonnes de montant de
---                 reservations seront remplies par preparer_reservation() via quote().
---   - données de référence et de test (US03) : dans des fichiers à part,
+-- Ajouté par les stories suivantes, sections 10 et plus : recherche, fiche,
+-- réservation, back-office, market() (RG08), quote() (RG10).
+-- Données de référence et de test (US03) : dans des fichiers à part,
 --     supabase/referentiels.sql et supabase/donnees_de_test.sql, exécutés après celui-ci.
 --
 -- Règles d'équipe rappelées par ce schéma :
@@ -491,6 +490,7 @@ as $$
 declare
   v public.vehicules%rowtype;
   l public.loueurs%rowtype;
+  q record;
 begin
   new.client_id := auth.uid();
   new.statut    := 'en_attente';
@@ -552,10 +552,12 @@ begin
     raise exception 'Ce loueur n''accepte pas les espèces.' using errcode = 'check_violation';
   end if;
 
-  -- Montants : remplis ici par quote() à partir d'US13 (RG10).
-  -- Jusque-là ils restent vides ; ils ne viennent jamais de l'interface.
-  new.base := null; new.location := null; new.commission := null; new.prime := null;
-  new.frais := null; new.acompte := null; new.total := null; new.net := null;
+  -- RG10 : montants recalculés ici par quote() (US13) ; ceux envoyés par
+  -- l'interface sont écrasés. En espèces, rien n'est payé en ligne (RG11).
+  select * into q from public.quote(new.vehicule_id, new.depart, new.retour, new.remise, new.equipements);
+  new.base := q.base; new.location := q.location; new.commission := q.commission;
+  new.prime := q.prime; new.frais := q.frais; new.total := q.total; new.net := q.net;
+  new.acompte := case when new.mode_paiement = 'carte' then q.acompte else 0 end;
 
   return new;
 end;
@@ -1132,8 +1134,8 @@ $$;
 -- US09 : voitures en ligne d'un lieu, disponibles sur les dates (RG09), avec ce
 -- qu'affiche une carte de résultat. Les montants ne sont jamais calculés ici :
 --   badge  : market() (US08, RG08), null sous 3 annonces comparables ;
---   total  : à brancher sur quote() quand US13 (YAL-23) sera fusionnée.
--- D'ici là, total vaut null et l'interface ne l'affiche pas.
+--   total  : quote() (US13, RG10) pour ces dates, remise chez le loueur, sans
+--            équipement : le prix de départ, frais et prime compris.
 create or replace function public.rechercher_voitures(p_type text, p_id bigint, p_depart date, p_retour date)
 returns table (
   id           uuid,
@@ -1179,7 +1181,7 @@ begin
          n.moyenne, coalesce(n.nombre, 0),
          p_retour - p_depart,
          (select m.badge from public.market(v.categorie, v.prix_jour, v.id) m),
-         null::integer
+         (select q.total from public.quote(v.id, p_depart, p_retour) q)
   from public.vehicules_du_lieu(p_type, p_id) v
   join public.loueurs l on l.user_id = v.loueur_id
   left join public.notes_moyennes n on n.cible = 'loueur' and n.cible_id = v.loueur_id
@@ -1258,8 +1260,9 @@ begin
     'badge', m.badge, 'mediane', m.mediane,
     'jours', case when avec_dates then p_retour - p_depart end,
     'disponible', case when avec_dates then public.voiture_disponible(v.id, p_depart, p_retour) end,
-    -- RG10 : total rempli par quote() à partir d'US13 ; jamais calculé par l'interface.
-    'total', null
+    -- RG10 : total de quote() pour les dates (remise chez le loueur, sans
+    -- équipement) ; jamais calculé par l'interface.
+    'total', case when avec_dates then (select q.total from public.quote(v.id, p_depart, p_retour) q) end
   );
 end;
 $$;
@@ -1470,5 +1473,134 @@ as $$
 $$;
 
 grant execute on function public.market(text, integer, uuid) to anon, authenticated;
+
+
+-- -----------------------------------------------------------------------------
+-- 15. Calcul d'une réservation (US13, YAL-23, RG10)
+-- Seule source de tout montant : le récapitulatif de la demande (US14), le total
+-- des résultats et de la fiche, et preparer_reservation() qui enregistre les
+-- montants de chaque réservation. Paramètres lus dans parametres, jamais en dur.
+--   base         = prix_jour × jours
+--   aeroport     = paramètre « aeroport » si remise à l'aéroport, sinon 0
+--   equipements  = somme des prix_jour des équipements choisis × jours
+--   location     = base + aeroport + equipements
+--   commission   = base × « commission » %, arrondie au dinar
+--   prime        = « prime_jour » × jours si assurance partenaire, sinon 0
+--   frais        = « frais »
+--   total        = location + frais + prime
+--   acompte      = commission + frais + prime   (paiement par carte ; en espèces,
+--                  preparer_reservation() enregistre un acompte de 0, RG11)
+--   net          = location − commission        (le reste payé au loueur)
+-- Exemple du dossier : Clio 4 500 DA, 3 jours, aéroport, siège bébé 300 DA/jour,
+-- assurance partenaire → total 18 200 DA, acompte 4 325 DA, net 13 875 DA.
+-- La date passée n'est pas contrôlée ici (preparer_reservation() le fait) : un
+-- montant peut être recalculé pour une réservation déjà commencée.
+-- -----------------------------------------------------------------------------
+create or replace function public.quote(
+  p_vehicule_id  uuid,
+  p_depart       date,
+  p_retour       date,
+  p_remise       text default 'loueur',
+  p_equipements  text[] default '{}'
+)
+returns table (
+  jours        integer,
+  base         integer,
+  equipements  integer,
+  aeroport     integer,
+  location     integer,
+  commission   integer,
+  prime        integer,
+  frais        integer,
+  total        integer,
+  acompte      integer,
+  net          integer
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+#variable_conflict use_column
+declare
+  v public.vehicules%rowtype;
+  n_jours integer;
+  p_commission numeric;
+  p_frais numeric;
+  p_prime_jour numeric;
+  p_aeroport numeric;
+  m_base integer;
+  m_equipements integer;
+  m_aeroport integer;
+  m_location integer;
+  m_commission integer;
+  m_prime integer;
+  m_frais integer;
+begin
+  -- RG09 : au moins une nuit.
+  if p_depart is null or p_retour is null or p_retour <= p_depart then
+    raise exception 'Le retour doit être après le départ.' using errcode = 'check_violation';
+  end if;
+  n_jours := p_retour - p_depart;
+
+  -- Seulement une annonce visible (RG05), comme la fiche et la recherche.
+  select * into v from public.vehicules where id = p_vehicule_id;
+  if not found or v.statut <> 'en_ligne' or not public.loueur_verifie(v.loueur_id) then
+    raise exception 'Cette voiture n''est pas disponible à la réservation.' using errcode = 'check_violation';
+  end if;
+
+  if coalesce(p_remise, '') not in ('loueur', 'aeroport') then
+    raise exception 'Mode de remise inconnu.' using errcode = 'check_violation';
+  end if;
+  if p_remise = 'aeroport' and not v.aeroport then
+    raise exception 'Ce loueur ne propose pas la remise à l''aéroport.' using errcode = 'check_violation';
+  end if;
+  if exists (
+    select 1 from unnest(coalesce(p_equipements, '{}')) as e(code)
+    where not exists (
+      select 1 from public.vehicule_equipements ve
+      where ve.vehicule_id = p_vehicule_id and ve.code = e.code
+    )
+  ) then
+    raise exception 'Un équipement choisi n''est pas proposé pour cette voiture.' using errcode = 'check_violation';
+  end if;
+
+  select pa.valeur into p_commission from public.parametres pa where pa.cle = 'commission';
+  select pa.valeur into p_frais      from public.parametres pa where pa.cle = 'frais';
+  select pa.valeur into p_prime_jour from public.parametres pa where pa.cle = 'prime_jour';
+  select pa.valeur into p_aeroport   from public.parametres pa where pa.cle = 'aeroport';
+  if p_commission is null or p_frais is null or p_prime_jour is null or p_aeroport is null then
+    raise exception 'Paramètres de prix manquants (commission, frais, prime_jour, aeroport).';
+  end if;
+
+  m_base := v.prix_jour * n_jours;
+  m_aeroport := case when p_remise = 'aeroport' then round(p_aeroport)::int else 0 end;
+  -- Un équipement choisi deux fois ne compte qu'une fois.
+  select coalesce(sum(ve.prix_jour), 0)::int * n_jours into m_equipements
+  from public.vehicule_equipements ve
+  where ve.vehicule_id = p_vehicule_id
+    and ve.code in (select distinct e from unnest(coalesce(p_equipements, '{}')) as e);
+  m_location := m_base + m_aeroport + m_equipements;
+  -- Arrondi en numeric : 0,5 s'arrondit vers le haut.
+  m_commission := round(m_base * p_commission / 100)::int;
+  m_prime := case when v.assurance = 'partenaire' then round(p_prime_jour * n_jours)::int else 0 end;
+  m_frais := round(p_frais)::int;
+
+  return query select
+    n_jours,
+    m_base,
+    m_equipements,
+    m_aeroport,
+    m_location,
+    m_commission,
+    m_prime,
+    m_frais,
+    m_location + m_frais + m_prime,
+    m_commission + m_frais + m_prime,
+    m_location - m_commission;
+end;
+$$;
+
+grant execute on function public.quote(uuid, date, date, text, text[]) to anon, authenticated;
 
 commit;
