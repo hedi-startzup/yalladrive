@@ -356,7 +356,41 @@ export const textes = {
     "total": "Total : {montant} DA",
     "carte": "Carte",
     "especes": "Espèces",
-    "aeroport": "Remise à l’aéroport"
+    "aeroport": "Remise à l’aéroport",
+    "paiements": {
+      "aPayer": "Acompte à payer : la demande n’est pas encore envoyée au loueur.",
+      "reussi": "Acompte payé (simulation) : {montant} DA",
+      "rembourse": "Acompte remboursé (simulation) : {montant} DA"
+    },
+    "payer": "Payer l’acompte"
+  },
+
+  // US16 · Simuler le paiement de l'acompte (exercice : aucun argent n'est débité)
+  "paiement": {
+    "titre": "Paiement de test",
+    "bandeau": "Simulation : aucun argent n’est débité",
+    "explication": "Exercice de formation : aucune carte n’est demandée. Le bouton Payer enregistre un paiement réussi.",
+    "chargement": "Chargement de votre demande…",
+    "connexion": "Connectez-vous pour payer l’acompte.",
+    "introuvable": "Cette demande est introuvable.",
+    "erreur": "La demande n’a pas pu être chargée. Vérifiez votre connexion et réessayez.",
+    "baseAbsente": "Le paiement sera disponible dès que la base de données sera à jour.",
+    "reessayer": "Réessayer",
+    "voiture": "{voiture} · {loueur}",
+    "periode": "Du {depart} au {retour}",
+    "acompte": "Acompte à payer",
+    "total": "Total de la location : {montant} DA",
+    "reste": "Le reste ({montant} DA) est payé au loueur à la remise des clés.",
+    "envoi": "Votre demande sera envoyée à {loueur} dès le paiement de l’acompte.",
+    "payer": "Payer {montant} DA",
+    "paiementEnCours": "Paiement…",
+    "echec": "Le paiement n’a pas abouti. Réessayez.",
+    "reussi": "Paiement réussi (simulation). Votre demande est envoyée à {loueur}.",
+    "dejaPaye": "L’acompte de cette demande est déjà payé : la demande est chez {loueur}.",
+    "rembourse": "Le loueur a refusé la demande : l’acompte est remboursé (simulation).",
+    "especes": "Cette demande est payée en espèces : tout est payé au loueur à la remise des clés.",
+    "plusEnAttente": "Cette demande n’attend plus de paiement.",
+    "versReservations": "Voir mes réservations"
   },
   "backOffice": {
     "titre": "Back-office",

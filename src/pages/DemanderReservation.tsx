@@ -8,6 +8,7 @@ import {
   chargerDevis,
   envoyerDemande,
   estDisponible,
+  lienPaiement,
   verificationClient,
   type Devis,
   type ModePaiement,
@@ -175,8 +176,9 @@ function Formulaire({ fiche: f, verif, datesInitiales }: { fiche: Fiche; verif: 
     setErreurEnvoi(null)
     setEnvoi(true)
     try {
-      await envoyerDemande(f.id, { depart, retour, remise, equipements, mode_paiement: paiement })
-      window.location.hash = '#mes-reservations'
+      const reservationId = await envoyerDemande(f.id, { depart, retour, remise, equipements, mode_paiement: paiement })
+      // US16 : par carte, la demande ne part chez le loueur qu'une fois l'acompte payé.
+      window.location.hash = paiement === 'carte' ? lienPaiement(reservationId) : '#mes-reservations'
     } catch (err) {
       if (err instanceof ErreurReservation && err.raison === 'refus') setErreurEnvoi(err.message)
       else if (err instanceof ErreurReservation && err.raison === 'deja_reservee') setErreurEnvoi(t.dejaReservee)
