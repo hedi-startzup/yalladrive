@@ -10,6 +10,9 @@ import MesAnnonces from './pages/MesAnnonces.tsx'
 import Rechercher from './pages/Rechercher.tsx'
 import FicheVoiture from './pages/FicheVoiture.tsx'
 import { lireAncreFiche } from './fiche/fiche.ts'
+import DemanderReservation from './pages/DemanderReservation.tsx'
+import MesReservations from './pages/MesReservations.tsx'
+import { lireAncreReservation } from './reservation/reservation.ts'
 
 // Navigation provisoire par ancre (#publier) en attendant le routeur choisi par l'équipe.
 function useAncre(): string {
@@ -29,6 +32,9 @@ export default function App() {
   if (ancre === '#publier') return <PublierAnnonce />
   if (ancre === '#mes-annonces') return <MesAnnonces />
   if (ancre === '#catalogue') return <Rechercher />
+  if (ancre === '#mes-reservations') return <MesReservations />
+  const demande = lireAncreReservation(ancre)
+  if (demande) return <DemanderReservation key={ancre} id={demande.id} dates={demande.dates} />
   const fiche = lireAncreFiche(ancre)
   if (fiche) return <FicheVoiture key={ancre} id={fiche.id} dates={fiche.dates} />
   return <Compte />

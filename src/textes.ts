@@ -234,7 +234,77 @@ export const textes = {
     "remiseLoueur": "Chez le loueur, à {lieu}",
     "remiseAeroport": "À l’aéroport",
     "reserver": "Réserver",
-    "reserverBientot": "La demande de réservation arrive bientôt sur YallaDrive.",
     "reserverSansDates": "Choisissez d’abord vos dates dans la recherche."
+  },
+
+  // US14 · Demander une réservation
+  "reservation": {
+    "titre": "Demander une réservation",
+    "retourFiche": "Retour à la voiture",
+    "chargement": "Préparation de votre demande…",
+    "connexion": "Connectez-vous avec un compte client pour réserver.",
+    "seConnecter": "Se connecter",
+    "pasClient": "Ce compte n’est pas un compte client : créez un compte client pour réserver.",
+    "introuvable": "Cette voiture n’est plus proposée.",
+    "erreur": "La demande n’a pas pu être préparée. Vérifiez votre connexion et réessayez.",
+    "baseAbsente": "La réservation sera disponible dès que la base de données sera à jour.",
+    "reessayer": "Réessayer",
+    "dossier": "Votre dossier doit être vérifié avant de réserver. Envoyez votre permis et votre pièce d’identité : l’équipe YallaDrive les vérifie.",
+    "dossierRefuse": "Votre dossier a été refusé. Renvoyez des documents lisibles pour qu’il soit vérifié à nouveau.",
+    "versDocuments": "Envoyer mes documents",
+    "dates": "Vos dates",
+    "indisponible": "Cette voiture est déjà réservée sur ces dates. Choisissez d’autres dates.",
+    "remise": "Remise des clés",
+    "remiseLoueur": "Chez le loueur, à {lieu}",
+    "remiseAeroport": "À l’aéroport",
+    "equipements": "Équipements",
+    "aucunEquipement": "Ce loueur ne propose pas d’équipement.",
+    "paiement": "Paiement",
+    "carte": "Carte : acompte payé en ligne, le reste au loueur",
+    "especes": "Espèces : tout est payé au loueur",
+    "sansEspeces": "Ce loueur n’accepte pas les espèces.",
+    "recapitulatif": "Récapitulatif",
+    "devisChargement": "Calcul du prix…",
+    "devisAbsent": "Le détail des montants s’affichera dès que le calcul du prix sera en place. La base calculera les montants à l’enregistrement de la demande.",
+    "devisErreur": "Le prix n’a pas pu être calculé. Réessayez dans un instant.",
+    "devisDates": "Choisissez des dates valides pour voir le prix.",
+    "lignes": {
+      "base": "Location ({jours})",
+      "equipements": "Équipements",
+      "aeroport": "Remise à l’aéroport",
+      "prime": "Assurance partenaire",
+      "frais": "Frais de service",
+      "total": "Total",
+      "acompte": "Acompte payé en ligne (simulation)",
+      "reste": "À payer au loueur à la remise des clés",
+      "toutAuLoueur": "Tout est payé au loueur à la remise des clés"
+    },
+    "envoyer": "Envoyer la demande",
+    "envoi": "Envoi…",
+    "dejaReservee": "Cette voiture vient d’être réservée sur ces dates. Choisissez d’autres dates.",
+    "envoiErreur": "La demande n’a pas pu être envoyée. Vérifiez votre connexion et réessayez."
+  },
+
+  "mesReservations": {
+    "titre": "Mes réservations",
+    "chargement": "Chargement de vos réservations…",
+    "vide": "Vous n’avez encore aucune réservation.",
+    "chercher": "Trouver une voiture",
+    "erreur": "Vos réservations n’ont pas pu être chargées. Réessayez.",
+    "baseAbsente": "Vos réservations s’afficheront dès que la base de données sera à jour.",
+    "reessayer": "Réessayer",
+    "connexion": "Connectez-vous pour voir vos réservations.",
+    "periode": "Du {depart} au {retour} · {jours}",
+    "statuts": {
+      "en_attente": "En attente",
+      "acceptee": "Acceptée",
+      "refusee": "Refusée",
+      "en_cours": "En cours",
+      "terminee": "Terminée"
+    },
+    "total": "Total : {montant} DA",
+    "carte": "Carte",
+    "especes": "Espèces",
+    "aeroport": "Remise à l’aéroport"
   }
 } as const

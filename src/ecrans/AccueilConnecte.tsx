@@ -47,6 +47,14 @@ export default function AccueilConnecte({ session, apresDeconnexion }: Props) {
       >
         {textes.action}
       </a>
+      {meta.est_client && (
+        <a
+          href="#mes-reservations"
+          className="inline-flex items-center justify-center min-h-11 px-6 rounded-lg border border-vert text-vert font-semibold"
+        >
+          {textes.mesReservations.titre}
+        </a>
+      )}
       {meta.est_loueur && (
         <>
           <a
