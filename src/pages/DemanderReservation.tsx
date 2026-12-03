@@ -21,7 +21,7 @@ const dinars = new Intl.NumberFormat('fr-DZ')
 const da = (n: number) => `${dinars.format(n)} DA`
 const nbJours = (n: number) => (n === 1 ? textes.fiche.jours.un : textes.fiche.jours.plusieurs.replace('{n}', String(n)))
 
-// La page des documents arrive avec US05 ; en attendant, l'ancre mène à l'accueil du compte.
+// Page « Mes documents » (US05) : le client y envoie ses pièces et suit son dossier.
 export const ANCRE_DOCUMENTS = '#documents'
 
 type EtatPage =

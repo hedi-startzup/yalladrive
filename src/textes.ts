@@ -423,5 +423,63 @@ export const textes = {
       "refuse": "Refus"
     },
     "ligneJournal": "{decision} · {objet} {cible} · {admin}, le {date}"
+  },
+  "documents": {
+    "titre": "Mes documents",
+    "lien": "Mes documents",
+    "intro": "YallaDrive vérifie chaque compte avant la première location. Vos documents restent privés : seuls vous et l’équipe de vérification pouvez les ouvrir.",
+    "chargement": "Chargement de votre dossier…",
+    "connexion": "Connectez-vous pour envoyer vos documents.",
+    "seConnecter": "Se connecter",
+    "erreur": "Votre dossier n’a pas pu être chargé. Réessayez.",
+    "baseAbsente": "L’envoi des documents sera disponible dès que la base de données sera à jour.",
+    "reessayer": "Réessayer",
+    "aucunRole": "Ce compte n’a ni dossier client ni dossier loueur.",
+    "dossierClient": "Dossier client",
+    "dossierLoueur": "Dossier loueur",
+    "statuts": {
+      "a_completer": "À compléter",
+      "en_attente": "En attente",
+      "verifie": "Vérifié",
+      "refuse": "Refusé"
+    },
+    "explications": {
+      "a_completer": "Il manque encore des pièces. Envoyez-les pour que votre compte soit vérifié.",
+      "en_attente": "Dossier complet : l’équipe YallaDrive le vérifie.",
+      "verifie": "Votre compte est vérifié.",
+      "refuse": "Dossier refusé : renvoyez des pièces lisibles, il repassera en vérification."
+    },
+    "pieces": "Pièces à envoyer",
+    "aide": "Une photo prise au téléphone ou une image de votre galerie, bien lisible. Elle est réduite avant l’envoi.",
+    "types": {
+      "permis_recto": "Permis de conduire (recto)",
+      "permis_verso": "Permis de conduire (verso)",
+      "identite": "Pièce d’identité",
+      "rc": "Registre du commerce"
+    },
+    "recu": "Reçu le {date}",
+    "aEnvoyer": "À envoyer",
+    "envoyer": "Envoyer",
+    "remplacer": "Remplacer",
+    "envoiEnCours": "Envoi…",
+    "envoye": "{piece} : envoyé.",
+    "erreurEnvoi": "{piece} n’a pas pu être envoyé. Réessayez.",
+    "erreurImage": "Cette image n’a pas pu être lue. Choisissez une photo (JPEG, PNG…).",
+    "agence": "Votre agence",
+    "agenceAide": "Numéros inscrits sur votre registre du commerce et votre carte fiscale.",
+    "rc": "Numéro de RC",
+    "rcAide": "Exemple : 16/00-1234567B21",
+    "nif": "NIF (15 chiffres)",
+    "enregistrer": "Enregistrer",
+    "enregistre": "Numéros enregistrés.",
+    "erreurRc": "Saisissez le numéro inscrit sur votre registre du commerce.",
+    "erreurNif": "Le NIF compte 15 chiffres.",
+    "erreurAgence": "Les numéros n’ont pas pu être enregistrés. Réessayez.",
+    "manque": {
+      "numero_rc": "le numéro de RC",
+      "numero_nif": "le NIF"
+    },
+    "aFournir": "À fournir : {liste}.",
+    "reserver": "Trouver une voiture"
   }
 } as const

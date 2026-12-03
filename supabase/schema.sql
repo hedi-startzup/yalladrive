@@ -642,6 +642,56 @@ begin
 end;
 $$;
 
+-- RG03 (US05) : pièces qui manquent encore à un dossier, vide si complet.
+--   client             : permis recto, permis verso, pièce d'identité ;
+--   loueur particulier : pièce d'identité ;
+--   agence             : registre de commerce (document) + numéros de RC et de NIF.
+create or replace function public.pieces_manquantes(p_user uuid, p_role text)
+returns text[]
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  l        public.loueurs;
+  requises text[];
+  manque   text[] := '{}';
+  piece    text;
+begin
+  if p_role = 'client' then
+    requises := array['permis_recto', 'permis_verso', 'identite'];
+  elsif p_role = 'loueur' then
+    select * into l from public.loueurs where user_id = p_user;
+    if not found then
+      return manque;
+    end if;
+    requises := case l.type when 'pro' then array['rc'] else array['identite'] end;
+  else
+    return manque;
+  end if;
+
+  foreach piece in array requises loop
+    if not exists (select 1 from public.documents d where d.user_id = p_user and d.type = piece) then
+      manque := manque || piece;
+    end if;
+  end loop;
+
+  if p_role = 'loueur' and l.type = 'pro' then
+    if coalesce(trim(l.rc), '') = '' then
+      manque := manque || 'numero_rc'::text;
+    end if;
+    if coalesce(trim(l.nif), '') = '' then
+      manque := manque || 'numero_nif'::text;
+    end if;
+  end if;
+
+  return manque;
+end;
+$$;
+
+revoke execute on function public.pieces_manquantes(uuid, text) from public, anon, authenticated;
+
 -- RG03, RG05 : l'admin valide ou refuse un dossier client, un dossier loueur ou
 -- une annonce ; chaque décision est enregistrée dans journal_admin (US06).
 create or replace function public.valider(objet text, id uuid, decision text)
@@ -656,6 +706,13 @@ begin
   end if;
   if valider.decision not in ('valide', 'refuse') then
     raise exception 'Décision inconnue : %.', valider.decision using errcode = 'check_violation';
+  end if;
+
+  -- RG03 (US05) : un dossier ne se valide qu'avec toutes ses pièces.
+  if valider.decision = 'valide' and valider.objet in ('client', 'loueur')
+     and cardinality(public.pieces_manquantes(valider.id, valider.objet)) > 0 then
+    raise exception 'Dossier incomplet : toutes les pièces demandées sont obligatoires.'
+      using errcode = 'check_violation';
   end if;
 
   if valider.objet = 'client' then
@@ -1714,5 +1771,90 @@ $$;
 grant execute on function public.distance_km(numeric, numeric, numeric, numeric) to anon, authenticated;
 grant execute on function public.centre_du_lieu(text, bigint) to anon, authenticated;
 grant execute on function public.voitures_autour(numeric, numeric, numeric) to anon, authenticated;
+
+-- -----------------------------------------------------------------------------
+-- 17. Dossier de vérification (US05, YAL-15, RG03, RG04)
+-- -----------------------------------------------------------------------------
+-- Les documents s'envoient dans l'espace privé « documents » (chemin
+-- {user_id}/{type}.webp) puis dans la table documents : les règles d'accès des
+-- sections 7 et 8 les réservent au propriétaire et à l'admin (RG04).
+-- mon_dossier() donne à l'utilisateur connecté le statut de chacun de ses
+-- dossiers : a_completer (pièces manquantes), en_attente, verifie ou refuse.
+
+-- RG03 : une agence qui change son type, son RC ou son NIF repasse en attente.
+create or replace function public.loueur_identite_modifiee()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if new.type is distinct from old.type
+     or new.rc is distinct from old.rc
+     or new.nif is distinct from old.nif then
+    new.verif := 'en_attente';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists loueur_identite_modifiee on public.loueurs;
+create trigger loueur_identite_modifiee
+  before update of type, rc, nif on public.loueurs
+  for each row execute function public.loueur_identite_modifiee();
+
+create or replace function public.mon_dossier()
+returns jsonb
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select jsonb_build_object(
+    'client', (
+      select jsonb_build_object(
+        'verif', c.verif,
+        'statut', case
+          when c.verif = 'en_attente' and cardinality(public.pieces_manquantes(c.user_id, 'client')) > 0 then 'a_completer'
+          else c.verif end,
+        'manquantes', to_jsonb(public.pieces_manquantes(c.user_id, 'client')),
+        'requises', '["permis_recto", "permis_verso", "identite"]'::jsonb
+      )
+      from public.clients c where c.user_id = auth.uid()),
+    'loueur', (
+      select jsonb_build_object(
+        'type', l.type, 'rc', l.rc, 'nif', l.nif, 'verif', l.verif,
+        'statut', case
+          when l.verif = 'en_attente' and cardinality(public.pieces_manquantes(l.user_id, 'loueur')) > 0 then 'a_completer'
+          else l.verif end,
+        'manquantes', to_jsonb(public.pieces_manquantes(l.user_id, 'loueur')),
+        'requises', case l.type when 'pro' then '["rc"]'::jsonb else '["identite"]'::jsonb end
+      )
+      from public.loueurs l where l.user_id = auth.uid()),
+    'documents', coalesce((
+      select jsonb_agg(jsonb_build_object('type', d.type, 'le', d.created_at) order by d.type)
+      from public.documents d where d.user_id = auth.uid()), '[]'::jsonb)
+  )
+  where auth.uid() is not null;
+$$;
+
+revoke execute on function public.mon_dossier() from public, anon;
+grant execute on function public.mon_dossier() to authenticated;
+
+-- Un renvoi remplace le document (même chemin) : la date affichée est celle du dernier envoi.
+create or replace function public.document_date_envoi()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  new.created_at := now();
+  return new;
+end;
+$$;
+
+drop trigger if exists document_date_envoi on public.documents;
+create trigger document_date_envoi
+  before update of chemin on public.documents
+  for each row execute function public.document_date_envoi();
 
 commit;
