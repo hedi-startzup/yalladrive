@@ -19,7 +19,6 @@
 --   9. Temps réel sur reservations (US17)
 --
 -- Laissé aux stories suivantes, sur ce même fichier :
---   - market()  : indicateur de marché (US08, RG08)
 --   - quote()   : calcul des montants (US13, RG10) ; les colonnes de montant de
 --                 reservations seront remplies par preparer_reservation() via quote().
 --   - données de référence et de test (US03) : dans des fichiers à part,
@@ -1132,9 +1131,9 @@ $$;
 
 -- US09 : voitures en ligne d'un lieu, disponibles sur les dates (RG09), avec ce
 -- qu'affiche une carte de résultat. Les montants ne sont jamais calculés ici :
---   badge  : à brancher sur market() quand US08 (YAL-18) sera fusionnée ;
+--   badge  : market() (US08, RG08), null sous 3 annonces comparables ;
 --   total  : à brancher sur quote() quand US13 (YAL-23) sera fusionnée.
--- D'ici là, ces deux colonnes valent null et l'interface ne les affiche pas.
+-- D'ici là, total vaut null et l'interface ne l'affiche pas.
 create or replace function public.rechercher_voitures(p_type text, p_id bigint, p_depart date, p_retour date)
 returns table (
   id           uuid,
@@ -1179,7 +1178,7 @@ begin
          l.nom_affiche, l.type,
          n.moyenne, coalesce(n.nombre, 0),
          p_retour - p_depart,
-         null::text,
+         (select m.badge from public.market(v.categorie, v.prix_jour, v.id) m),
          null::integer
   from public.vehicules_du_lieu(p_type, p_id) v
   join public.loueurs l on l.user_id = v.loueur_id
@@ -1213,6 +1212,7 @@ as $$
 declare
   v public.vehicules%rowtype;
   l public.loueurs%rowtype;
+  m record;
   avec_dates boolean := p_depart is not null and p_retour is not null;
 begin
   -- RG09, comme rechercher_voitures() : dates facultatives, mais cohérentes.
@@ -1227,6 +1227,7 @@ begin
     return null;
   end if;
   select * into l from public.loueurs where user_id = v.loueur_id;
+  select * into m from public.market(v.categorie, v.prix_jour, v.id);
 
   return jsonb_build_object(
     'id', v.id, 'marque', v.marque, 'modele', v.modele, 'annee', v.annee,
@@ -1253,8 +1254,8 @@ begin
     -- RG14 : note de la voiture elle-même.
     'note', (select n.moyenne from public.notes_moyennes n where n.cible = 'vehicule' and n.cible_id = v.id),
     'avis', coalesce((select n.nombre from public.notes_moyennes n where n.cible = 'vehicule' and n.cible_id = v.id), 0),
-    -- RG08 : badge et médiane de la catégorie, remplis par market() à partir d'US08.
-    'badge', null, 'mediane', null,
+    -- RG08 : badge et médiane de la catégorie, par market() (null sous 3 comparables).
+    'badge', m.badge, 'mediane', m.mediane,
     'jours', case when avec_dates then p_retour - p_depart end,
     'disponible', case when avec_dates then public.voiture_disponible(v.id, p_depart, p_retour) end,
     -- RG10 : total rempli par quote() à partir d'US13 ; jamais calculé par l'interface.
@@ -1323,5 +1324,67 @@ $$;
 
 revoke execute on function public.mes_reservations() from public, anon;
 grant execute on function public.mes_reservations() to authenticated;
+
+
+-- -----------------------------------------------------------------------------
+-- 13. Indicateur de marché (US08, YAL-18, RG08)
+-- Seule source du badge et du prix suggéré : rechercher_voitures(), fiche_voiture()
+-- et l'étape prix de la publication (US07) l'appellent ; l'interface ne calcule rien.
+--   Comparables : annonces en_ligne d'un loueur vérifié (celles que voit la
+--                 recherche, RG05), de la même catégorie, hors l'annonce elle-même.
+--   Au moins 3 comparables, sinon médiane, Q1, Q3 et badge valent null.
+--   Médiane, Q1 et Q3 arrondis à 100 DA ; le badge compare le prix à la médiane
+--   arrondie, celle qu'affiche la fiche :
+--     bonne_affaire si prix <= 0,90 × médiane ; au_dessus si prix >= 1,15 × médiane ;
+--     sinon prix_marche. Sans prix (étape prix d'une nouvelle annonce) : pas de badge.
+--   annonces : nombre de comparables, pour savoir pourquoi rien n'est renvoyé.
+-- Ne renvoie que des agrégats de prix publics : appelable par tous.
+-- -----------------------------------------------------------------------------
+create or replace function public.market(p_categorie text, p_prix integer default null, p_vehicule_id uuid default null)
+returns table (
+  mediane   integer,
+  q1        integer,
+  q3        integer,
+  badge     text,
+  annonces  integer
+)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  with comparables as (
+    select v.prix_jour
+    from public.vehicules v
+    where v.categorie = p_categorie
+      and v.statut = 'en_ligne'
+      and v.id is distinct from p_vehicule_id
+      and public.loueur_verifie(v.loueur_id)
+  ),
+  quartiles as (
+    select count(*)::int as n,
+           percentile_cont(array[0.25, 0.5, 0.75]) within group (order by c.prix_jour) as q
+    from comparables c
+  ),
+  -- Arrondi en numeric : 0,5 s'arrondit vers le haut (pas d'arrondi bancaire).
+  arrondis as (
+    select qu.n,
+           case when qu.n >= 3 then (round(qu.q[2]::numeric / 100) * 100)::int end as mediane,
+           case when qu.n >= 3 then (round(qu.q[1]::numeric / 100) * 100)::int end as q1,
+           case when qu.n >= 3 then (round(qu.q[3]::numeric / 100) * 100)::int end as q3
+    from quartiles qu
+  )
+  select a.mediane, a.q1, a.q3,
+         case
+           when a.mediane is null or p_prix is null then null
+           when p_prix <= 0.90 * a.mediane then 'bonne_affaire'
+           when p_prix >= 1.15 * a.mediane then 'au_dessus'
+           else 'prix_marche'
+         end,
+         a.n
+  from arrondis a;
+$$;
+
+grant execute on function public.market(text, integer, uuid) to anon, authenticated;
 
 commit;

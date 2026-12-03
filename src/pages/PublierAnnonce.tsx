@@ -3,6 +3,7 @@ import { textes } from '../textes.ts'
 import { controlerPlaque } from '../annonce/plaque.ts'
 import { reduireImage } from '../annonce/image.ts'
 import { envoyerAnnonce, ErreurEnvoi } from '../annonce/envoyer.ts'
+import PrixSuggere from '../marche/PrixSuggere.tsx'
 import {
   brouillonVide,
   champsManquants,
@@ -257,7 +258,7 @@ export default function PublierAnnonce() {
                   />
                 )}
               </Saisie>
-              <p className="rounded-lg bg-menthe/30 px-3 py-2 text-sm">{t.aides.prixSuggere}</p>
+              <PrixSuggere categorie={brouillon.categorie} />
               <Saisie label={t.champs.caution} invalide={invalide('caution')}>
                 {(id) => (
                   <input
