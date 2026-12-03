@@ -1247,7 +1247,7 @@ begin
       from public.vehicule_equipements ve join public.equipements e on e.code = ve.code
       where ve.vehicule_id = v.id), '[]'::jsonb),
     'loueur', jsonb_build_object(
-      'nom', l.nom_affiche, 'type', l.type,
+      'nom', l.nom_affiche, 'type', l.type, 'accepte_especes', l.accepte_especes,
       'note', (select n.moyenne from public.notes_moyennes n where n.cible = 'loueur' and n.cible_id = l.user_id),
       'avis', coalesce((select n.nombre from public.notes_moyennes n where n.cible = 'loueur' and n.cible_id = l.user_id), 0)),
     -- RG14 : note de la voiture elle-même.
@@ -1264,5 +1264,64 @@ end;
 $$;
 
 grant execute on function public.fiche_voiture(uuid, date, date) to anon, authenticated;
+
+
+-- -----------------------------------------------------------------------------
+-- 12. Demande de réservation (US14, YAL-24)
+-- La demande elle-même est un INSERT dans reservations : preparer_reservation()
+-- vérifie le dossier (RG12), la voiture, les dates (RG09), la remise, les
+-- équipements et le mode de paiement (RG11), et remplit les montants (quote(),
+-- US13). Les montants du récapitulatif viennent aussi de quote() :
+--   quote(p_vehicule_id uuid, p_depart date, p_retour date,
+--         p_remise text, p_equipements text[])
+--   → base, equipements, aeroport, location, commission, prime, frais,
+--     total, acompte, net, jours (entiers, en DA)
+-- Ici : la liste « Mes réservations » du client connecté.
+-- -----------------------------------------------------------------------------
+create or replace function public.mes_reservations()
+returns table (
+  id             uuid,
+  vehicule_id    uuid,
+  marque         text,
+  modele         text,
+  annee          smallint,
+  photo          text,
+  ville          text,
+  wilaya_nom     text,
+  loueur_nom     text,
+  depart         date,
+  retour         date,
+  jours          integer,
+  remise         text,
+  equipements    text[],
+  mode_paiement  text,
+  statut         text,
+  total          integer,
+  acompte        integer,
+  created_at     timestamptz
+)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select r.id, v.id, v.marque, v.modele, v.annee,
+         (select p.chemin from public.vehicule_photos p
+           where p.vehicule_id = v.id
+           order by (p.emplacement = 'av34') desc, p.emplacement
+           limit 1),
+         v.ville, w.nom_fr, l.nom_affiche,
+         r.depart, r.retour, r.retour - r.depart,
+         r.remise, r.equipements, r.mode_paiement, r.statut, r.total, r.acompte, r.created_at
+  from public.reservations r
+  join public.vehicules v on v.id = r.vehicule_id
+  join public.loueurs l on l.user_id = r.loueur_id
+  left join public.wilayas w on w.code = v.wilaya
+  where r.client_id = auth.uid()
+  order by r.created_at desc, r.id;
+$$;
+
+revoke execute on function public.mes_reservations() from public, anon;
+grant execute on function public.mes_reservations() to authenticated;
 
 commit;

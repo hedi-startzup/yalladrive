@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Bouton, MessageErreur } from '../composants/Formulaire.tsx'
 import { chargerFiche, type Dates, type Fiche } from '../fiche/fiche.ts'
 import { ErreurRecherche, libelleBadge, libelleNote, urlPhoto } from '../recherche/recherche.ts'
+import { lienReservation } from '../reservation/reservation.ts'
 import { textes } from '../textes.ts'
 
 const t = textes.fiche
@@ -198,12 +199,16 @@ function Contenu({ fiche: f, dates }: { fiche: Fiche; dates: Dates | null }) {
             <p>
               <span className="text-lg font-semibold">{dinars.format(f.prix_jour)}</span> {r.parJour}
             </p>
-            <Bouton
-              disabled={f.disponible === false}
-              onClick={() => setAnnonce(dates ? t.reserverBientot : t.reserverSansDates)}
-            >
-              {t.reserver}
-            </Bouton>
+            {dates && f.disponible !== false ? (
+              // US14 : la demande de réservation, avec les dates choisies.
+              <a href={lienReservation(f.id, dates)} className="inline-flex min-h-11 items-center rounded-lg bg-vert px-6 font-semibold text-blanc">
+                {t.reserver}
+              </a>
+            ) : (
+              <Bouton disabled={f.disponible === false} onClick={() => setAnnonce(t.reserverSansDates)}>
+                {t.reserver}
+              </Bouton>
+            )}
           </div>
         </div>
       </div>

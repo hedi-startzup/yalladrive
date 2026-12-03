@@ -29,7 +29,7 @@ export interface Fiche {
   message: string | null
   photos: { emplacement: Emplacement; chemin: string }[]
   equipements: { code: string; nom: string; prix_jour: number }[]
-  loueur: { nom: string; type: 'part' | 'pro'; note: number | null; avis: number }
+  loueur: { nom: string; type: 'part' | 'pro'; accepte_especes: boolean; note: number | null; avis: number }
   note: number | null
   avis: number
   badge: string | null // market() (US08)

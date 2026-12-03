@@ -32,7 +32,7 @@ const clio: Fiche = {
     { code: 'chargeur', nom: 'Chargeur de téléphone', prix_jour: 0 },
     { code: 'siege_bebe', nom: 'Siège bébé', prix_jour: 300 },
   ],
-  loueur: { nom: 'Karim', type: 'part', note: 4.7, avis: 3 },
+  loueur: { nom: 'Karim', type: 'part', accepte_especes: true, note: 4.7, avis: 3 },
   note: 5, avis: 2, badge: null, mediane: null, jours: 3, disponible: true, total: null,
 }
 
@@ -87,13 +87,19 @@ describe('US11 · Consulter la fiche d’une voiture', () => {
     expect(screen.queryByRole('link', { name: /whatsapp|appeler/i })).not.toBeInTheDocument()
   })
 
-  it('garde le bouton « Réserver » en bas de l’écran', async () => {
+  it('garde « Réserver » en bas de l’écran, vers la demande avec les dates (US14)', async () => {
     repondre({ data: clio, error: null })
     render(<FicheVoiture id={id} dates={dates} />)
-    const bouton = await screen.findByRole('button', { name: t.reserver })
-    expect(bouton.closest('.fixed')).toHaveClass('bottom-0')
-    fireEvent.click(bouton)
-    expect(screen.getByRole('status')).toHaveTextContent(t.reserverBientot)
+    const lien = await screen.findByRole('link', { name: t.reserver })
+    expect(lien.closest('.fixed')).toHaveClass('bottom-0')
+    expect(lien).toHaveAttribute('href', `#reserver/${id}?depart=2026-12-10&retour=2026-12-13`)
+  })
+
+  it('sans dates, « Réserver » demande de choisir les dates', async () => {
+    repondre({ data: { ...clio, jours: null, disponible: null }, error: null })
+    render(<FicheVoiture id={id} dates={null} />)
+    fireEvent.click(await screen.findByRole('button', { name: t.reserver }))
+    expect(screen.getByRole('status')).toHaveTextContent(t.reserverSansDates)
   })
 
   it('affiche le total et le badge quand la base les fournit (quote, market)', async () => {
