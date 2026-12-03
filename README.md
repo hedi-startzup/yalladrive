@@ -16,7 +16,17 @@ Place de marché de location de voitures en Algérie : des loueurs (particuliers
 
 https://umcvjhtszsxfuzbvmivy.supabase.co (adresse publique, déjà dans `.env.example`). Accès au tableau de bord : Dahmane, chef de projet, qui exécute `supabase/schema.sql` après chaque fusion qui le modifie.
 
+## Remplir la base (US03)
+
+Dans le SQL Editor de Supabase, dans cet ordre (chaque fichier se colle en entier, puis Run) :
+
+1. `supabase/schema.sql` : tables, règles d'accès, fonctions.
+2. `supabase/referentiels.sql` : 58 wilayas, villes, quartiers et aéroports, catégories, marques et modèles, équipements, paramètres de prix (RG10). Relançable.
+3. `supabase/donnees_de_test.sql` : comptes de la démo (Sofia, Karim, Nadir, Lina), 15 loueurs, 19 clients vérifiés, 30 voitures en ligne avec photos d'illustration, 12 réservations terminées et notées. Avant Run, remplacer `A_REMPLACER` par le mot de passe des comptes de démo, sans l'enregistrer. Relançable : il recrée seulement les comptes `@demo.yalladrive.test`.
+
 ## Lien de démo
+
+Préparation et répétition de la démo (comptes, scénario, plans B) : `docs/demo.md`.
 
 https://yalladrive-hackathon.vercel.app : mis à jour à chaque fusion sur `main` (Vercel).
 
