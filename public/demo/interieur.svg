@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Illustration : intérieur de voiture">
+<rect width="400" height="300" fill="#2b3136"/>
+<path d="M0 170 Q200 120 400 170 L400 300 L0 300 Z" fill="#3c444b"/>
+<circle cx="130" cy="185" r="48" fill="none" stroke="#11161a" stroke-width="12"/><circle cx="130" cy="185" r="10" fill="#11161a"/>
+<rect x="215" y="150" width="110" height="55" rx="8" fill="#11161a"/><rect x="225" y="160" width="90" height="35" rx="4" fill="#6fb3d2"/>
+<rect x="40" y="40" width="320" height="80" rx="20" fill="#bfe0f0" opacity="0.5"/>
+<text x="200" y="272" text-anchor="middle" font-family="sans-serif" font-size="16" fill="#e6f2ec">Photo d’illustration</text>
+</svg>

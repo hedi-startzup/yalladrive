@@ -22,7 +22,8 @@
 --   - market()  : indicateur de marché (US08, RG08)
 --   - quote()   : calcul des montants (US13, RG10) ; les colonnes de montant de
 --                 reservations seront remplies par preparer_reservation() via quote().
---   - données de référence et de test (US03)
+--   - données de référence et de test (US03) : dans des fichiers à part,
+--     supabase/referentiels.sql et supabase/donnees_de_test.sql, exécutés après celui-ci.
 --
 -- Règles d'équipe rappelées par ce schéma :
 --   - Un statut ne change jamais par UPDATE direct : changer_statut() pour une
