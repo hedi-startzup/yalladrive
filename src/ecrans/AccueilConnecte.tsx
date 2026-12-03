@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { Bouton, MessageErreur } from '../composants/Formulaire.tsx'
 import { deconnecter, messageErreur } from '../lib/compte.ts'
+import { estAdmin } from '../backoffice/backoffice.ts'
 import { textes } from '../textes.ts'
 
 interface Props {
@@ -17,6 +18,22 @@ export default function AccueilConnecte({ session, apresDeconnexion }: Props) {
   const roles = [meta.est_client ? t.client : null, meta.est_loueur ? t.loueur : null].filter(Boolean).join(' · ')
   const [envoi, setEnvoi] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
+  const [admin, setAdmin] = useState(false)
+
+  // US06 : le rôle admin vit dans la base (profiles.est_admin), pas dans la session.
+  useEffect(() => {
+    let encore = true
+    estAdmin()
+      .then((oui) => {
+        if (encore) setAdmin(oui)
+      })
+      .catch((e: unknown) => {
+        console.warn('Rôle admin illisible', e instanceof Error ? e.name : '')
+      })
+    return () => {
+      encore = false
+    }
+  }, [])
 
   async function seDeconnecter() {
     setErreur(null)
@@ -70,6 +87,14 @@ export default function AccueilConnecte({ session, apresDeconnexion }: Props) {
             {textes.mesAnnonces.titre}
           </a>
         </>
+      )}
+      {admin && (
+        <a
+          href="#admin"
+          className="inline-flex items-center justify-center min-h-11 px-6 rounded-lg border border-vert text-vert font-semibold"
+        >
+          {textes.backOffice.lien}
+        </a>
       )}
       {erreur && <MessageErreur>{erreur}</MessageErreur>}
       <Bouton variante="lien" onClick={seDeconnecter} disabled={envoi}>
