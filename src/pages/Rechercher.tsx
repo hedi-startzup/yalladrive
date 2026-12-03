@@ -15,6 +15,7 @@ import {
   type Lieu,
   type Voiture,
 } from '../recherche/recherche.ts'
+import { lienFiche } from '../fiche/fiche.ts'
 import { textes } from '../textes.ts'
 
 const t = textes.recherche
@@ -246,7 +247,7 @@ function Resultats({ etat, reessayer }: { etat: EtatResultats; reessayer: () => 
       <ul className="flex flex-col gap-4">
         {etat.voitures.map((v) => (
           <li key={v.id}>
-            <CarteVoiture voiture={v} />
+            <CarteVoiture voiture={v} lien={lienFiche(v.id, { depart: etat.depart, retour: etat.retour })} />
           </li>
         ))}
       </ul>
@@ -254,11 +255,11 @@ function Resultats({ etat, reessayer }: { etat: EtatResultats; reessayer: () => 
   )
 }
 
-export function CarteVoiture({ voiture: v }: { voiture: Voiture }) {
+export function CarteVoiture({ voiture: v, lien }: { voiture: Voiture; lien?: string }) {
   const badge = libelleBadge(v.badge)
   const titre = `${v.marque} ${v.modele}`
   return (
-    <article className="overflow-hidden rounded-xl border border-vert-fonce/15 bg-blanc">
+    <article className="relative overflow-hidden rounded-xl border border-vert-fonce/15 bg-blanc">
       {v.photo ? (
         <img src={urlPhoto(v.photo)} alt={`${titre} ${v.annee}`} loading="lazy" className="aspect-[4/3] w-full object-cover" />
       ) : (
@@ -267,7 +268,16 @@ export function CarteVoiture({ voiture: v }: { voiture: Voiture }) {
       <div className="flex flex-col gap-2 p-4">
         <div className="flex items-start justify-between gap-3">
           <h3 className="font-titre text-lg font-semibold">
-            {titre} <span className="font-texte text-base font-normal text-vert-fonce/70">{v.annee}</span>
+            {lien ? (
+              // Le lien couvre toute la carte (after:inset-0) : un seul arrêt au clavier.
+              <a href={lien} className="after:absolute after:inset-0 after:content-['']">
+                {titre} <span className="font-texte text-base font-normal text-vert-fonce/70">{v.annee}</span>
+              </a>
+            ) : (
+              <>
+                {titre} <span className="font-texte text-base font-normal text-vert-fonce/70">{v.annee}</span>
+              </>
+            )}
           </h3>
           {badge && <span className="shrink-0 rounded-full bg-menthe px-3 py-1 text-sm font-semibold">{badge}</span>}
         </div>

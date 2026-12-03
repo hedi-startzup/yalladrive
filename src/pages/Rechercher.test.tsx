@@ -72,6 +72,10 @@ describe('US09 · Rechercher une voiture par lieu et par dates', () => {
     expect(within(carte).getByRole('heading', { name: /Renault Clio/ })).toBeInTheDocument()
     expect(within(carte).getByRole('img', { name: 'Renault Clio 2021' })).toHaveAttribute('src', 'https://photos.test/v1/av34.webp')
     expect(carte).toHaveTextContent('Karim · Particulier · Nouveau')
+    // US11 : la carte ouvre la fiche, avec les dates choisies.
+    expect(within(carte).getByRole('link', { name: /Renault Clio/ })).toHaveAttribute(
+      'href', `#voiture/v1?depart=${dansJours(1)}&retour=${dansJours(4)}`,
+    )
     expect(carte).toHaveTextContent(/4\s500\s+DA \/ jour/)
     // Sans market() ni quote(), aucun badge ni total inventé par l'interface.
     expect(carte).not.toHaveTextContent('Total')

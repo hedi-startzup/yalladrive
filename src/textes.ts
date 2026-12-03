@@ -186,5 +186,55 @@ export const textes = {
       "departPasse": "Le départ ne peut pas être dans le passé.",
       "retourAvantDepart": "Le retour doit être au moins un jour après le départ."
     }
+  },
+
+  // US11 · Consulter la fiche d'une voiture
+  "fiche": {
+    "retour": "Nouvelle recherche",
+    "chargement": "Chargement de la voiture…",
+    "introuvable": "Cette voiture n’est plus proposée. Elle a peut-être été retirée par son loueur.",
+    "erreur": "La fiche n’a pas pu être chargée. Vérifiez votre connexion et réessayez.",
+    "baseAbsente": "La fiche sera disponible dès que la base de données sera à jour.",
+    "reessayer": "Réessayer",
+    "photos": "Photos de la voiture",
+    "emplacements": {
+      "av34": "trois-quarts avant",
+      "ar34": "trois-quarts arrière",
+      "cote": "côté",
+      "int_av": "intérieur avant",
+      "int_ar": "sièges arrière",
+      "compteur": "compteur"
+    },
+    "mediane": "Médiane de la catégorie {categorie} : {montant} DA / jour",
+    "periode": "Du {depart} au {retour} · {jours}",
+    "jours": { "un": "1 jour", "plusieurs": "{n} jours" },
+    "totalAVenir": "Le total exact, frais compris, s’affichera à la réservation.",
+    "sansDates": "Choisissez vos dates dans la recherche pour connaître le total.",
+    "indisponible": "Cette voiture est déjà réservée sur ces dates. Essayez d’autres dates.",
+    "loueur": "Le loueur",
+    "noteVoiture": "Note de la voiture : {note}",
+    "caracteristiques": "Caractéristiques",
+    "categorie": "Catégorie",
+    "carburant": "Carburant",
+    "boite": "Boîte",
+    "places": "Places",
+    "lieu": "Lieu",
+    "carburants": { "essence": "Essence", "diesel": "Diesel", "gpl": "GPL", "hybride": "Hybride", "electrique": "Électrique" },
+    "boites": { "manuelle": "Manuelle", "automatique": "Automatique" },
+    "conditions": "Conditions",
+    "assurance": "Assurance",
+    "assurances": { "loueur": "Assurance du loueur", "partenaire": "Assurance partenaire YallaDrive" },
+    "caution": "Caution",
+    "sansCaution": "Sans caution",
+    "equipements": "Équipements proposés",
+    "aucunEquipement": "Aucun équipement proposé.",
+    "gratuit": "Gratuit",
+    "message": "Le mot du loueur",
+    "remise": "Remise des clés",
+    "remiseLoueur": "Chez le loueur, à {lieu}",
+    "remiseAeroport": "À l’aéroport",
+    "reserver": "Réserver",
+    "reserverBientot": "La demande de réservation arrive bientôt sur YallaDrive.",
+    "reserverSansDates": "Choisissez d’abord vos dates dans la recherche."
   }
 } as const

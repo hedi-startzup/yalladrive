@@ -8,6 +8,8 @@ import { textes } from './textes.ts'
 import PublierAnnonce from './pages/PublierAnnonce.tsx'
 import MesAnnonces from './pages/MesAnnonces.tsx'
 import Rechercher from './pages/Rechercher.tsx'
+import FicheVoiture from './pages/FicheVoiture.tsx'
+import { lireAncreFiche } from './fiche/fiche.ts'
 
 // Navigation provisoire par ancre (#publier) en attendant le routeur choisi par l'équipe.
 function useAncre(): string {
@@ -27,6 +29,8 @@ export default function App() {
   if (ancre === '#publier') return <PublierAnnonce />
   if (ancre === '#mes-annonces') return <MesAnnonces />
   if (ancre === '#catalogue') return <Rechercher />
+  const fiche = lireAncreFiche(ancre)
+  if (fiche) return <FicheVoiture key={ancre} id={fiche.id} dates={fiche.dates} />
   return <Compte />
 }
 
