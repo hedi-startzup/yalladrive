@@ -148,3 +148,38 @@ export function urlPhoto(chemin: string, client?: SupabaseClient): string {
   if (chemin.startsWith('/')) return chemin
   return (client ?? supabase()).storage.from(BUCKET_PHOTOS).getPublicUrl(chemin).data.publicUrl
 }
+
+// US19 : la dernière recherche est gardée le temps de l'onglet, pour revenir
+// aux résultats depuis une fiche sans tout ressaisir. Rien de personnel : un
+// lieu public et deux dates. Si le navigateur refuse le stockage, on s'en passe.
+const CLE_RECHERCHE = 'yalladrive.derniere-recherche'
+
+export interface DerniereRecherche {
+  lieu: Lieu
+  depart: string
+  retour: string
+}
+
+export function memoriserRecherche(r: DerniereRecherche): void {
+  try {
+    sessionStorage.setItem(CLE_RECHERCHE, JSON.stringify(r))
+  } catch {
+    // Stockage indisponible (navigation privée…) : le retour aux résultats repartira de zéro.
+    return
+  }
+}
+
+export function derniereRecherche(jour: string = aujourdHui()): DerniereRecherche | null {
+  try {
+    const brut = sessionStorage.getItem(CLE_RECHERCHE)
+    if (!brut) return null
+    const r = JSON.parse(brut) as Partial<DerniereRecherche>
+    if (!r.lieu || typeof r.lieu.id !== 'number' || !r.depart || !r.retour) return null
+    // Des dates passées entre-temps ne sont pas relancées (RG09).
+    return verifierDates(r.depart, r.retour, jour) ? null : (r as DerniereRecherche)
+  } catch {
+    // Stockage illisible ou indisponible : pas de recherche à reprendre.
+    return null
+  }
+}
+

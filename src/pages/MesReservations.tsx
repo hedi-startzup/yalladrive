@@ -116,7 +116,13 @@ export default function MesReservations() {
         </a>
       </header>
       <main className="flex-1 px-5 py-6 max-w-xl w-full mx-auto flex flex-col gap-6">
-        <h1 className="font-titre text-3xl font-semibold">{t.titre}</h1>
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="font-titre text-3xl font-semibold">{t.titre}</h1>
+          {/* US19 : repli si le temps réel (US17) n'est pas prêt pour la démo. */}
+          {etat.genre === 'donnees' && (
+            <Bouton variante="lien" onClick={() => setEssai((n) => n + 1)}>{t.actualiser}</Bouton>
+          )}
+        </div>
         {contenu}
       </main>
       <footer className="px-5 py-4 text-sm text-vert-fonce/70">{textes.pied}</footer>

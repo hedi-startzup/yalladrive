@@ -48,6 +48,7 @@ const soumettre = () => fireEvent.click(screen.getByRole('button', { name: t.rec
 
 beforeEach(() => {
   rpc.mockReset()
+  sessionStorage.clear()
 })
 
 describe('US09 · Rechercher une voiture par lieu et par dates', () => {
@@ -127,5 +128,30 @@ describe('US09 · Rechercher une voiture par lieu et par dates', () => {
     dates(dansJours(1), dansJours(2))
     soumettre()
     expect(await screen.findByText(t.baseAbsente)).toBeInTheDocument()
+  })
+
+  it('US19 : au retour d’une fiche, reprend la dernière recherche et ses résultats', async () => {
+    repondre([hydra], [clio])
+    const { unmount } = render(<Rechercher />)
+    fireEvent.change(screen.getByRole('combobox', { name: t.lieu }), { target: { value: 'hyd' } })
+    fireEvent.click(await screen.findByRole('option', { name: /Hydra \(Alger\)/ }))
+    dates(dansJours(1), dansJours(4))
+    soumettre()
+    await screen.findByRole('article')
+    unmount()
+
+    rpc.mockClear()
+    render(<Rechercher />)
+    expect(await screen.findByRole('article')).toHaveTextContent('Renault Clio')
+    expect(screen.getByRole('combobox', { name: t.lieu })).toHaveValue('Hydra (Alger)')
+    expect(screen.getByLabelText(t.depart)).toHaveValue(dansJours(1))
+    expect(rpc).toHaveBeenCalledWith('rechercher_voitures', { p_type: 'quartier', p_id: 7, p_depart: dansJours(1), p_retour: dansJours(4) })
+  })
+
+  it('US19 : ne reprend pas une recherche dont les dates sont passées', () => {
+    sessionStorage.setItem('yalladrive.derniere-recherche', JSON.stringify({ lieu: hydra, depart: dansJours(-3), retour: dansJours(-1) }))
+    render(<Rechercher />)
+    expect(screen.getByRole('combobox', { name: t.lieu })).toHaveValue('')
+    expect(rpc).not.toHaveBeenCalled()
   })
 })

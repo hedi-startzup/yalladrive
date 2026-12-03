@@ -293,6 +293,7 @@ export const textes = {
     "erreur": "Vos réservations n’ont pas pu être chargées. Réessayez.",
     "baseAbsente": "Vos réservations s’afficheront dès que la base de données sera à jour.",
     "reessayer": "Réessayer",
+    "actualiser": "Actualiser",
     "connexion": "Connectez-vous pour voir vos réservations.",
     "periode": "Du {depart} au {retour} · {jours}",
     "statuts": {
