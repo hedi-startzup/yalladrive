@@ -1327,7 +1327,91 @@ grant execute on function public.mes_reservations() to authenticated;
 
 
 -- -----------------------------------------------------------------------------
--- 13. Indicateur de marché (US08, YAL-18, RG08)
+-- 13. Back-office (US06, YAL-16)
+-- L'admin lit les dossiers en attente et les annonces en vérification avec
+-- leurs photos et documents (chemins ; les fichiers privés s'ouvrent par une
+-- adresse signée que seul l'admin peut obtenir, RG04). Les décisions passent
+-- par valider() (section 6), qui les inscrit dans journal_admin.
+-- Pas de téléphone ici : l'admin n'en a pas besoin pour valider.
+-- -----------------------------------------------------------------------------
+create or replace function public.back_office()
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  if not public.est_admin() then
+    raise exception 'Réservé à l''admin.' using errcode = 'insufficient_privilege';
+  end if;
+
+  return jsonb_build_object(
+    -- RG03 : client = permis recto, permis verso, pièce d'identité.
+    'clients', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'id', c.user_id, 'nom', p.nom, 'diaspora', c.diaspora,
+        'wilaya_nom', (select w.nom_fr from public.wilayas w where w.code = c.wilaya),
+        'depuis', c.created_at,
+        'documents', coalesce((select jsonb_agg(jsonb_build_object('type', d.type, 'chemin', d.chemin) order by d.type)
+                               from public.documents d where d.user_id = c.user_id), '[]'::jsonb)
+      ) order by c.created_at, c.user_id)
+      from public.clients c join public.profiles p on p.id = c.user_id
+      where c.verif = 'en_attente'), '[]'::jsonb),
+    -- RG03 : particulier = pièce d'identité ; agence = registre de commerce + RC + NIF.
+    'loueurs', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'id', l.user_id, 'nom', p.nom, 'nom_affiche', l.nom_affiche, 'type', l.type,
+        'rc', l.rc, 'nif', l.nif,
+        'wilaya_nom', (select w.nom_fr from public.wilayas w where w.code = l.wilaya),
+        'depuis', l.created_at,
+        'documents', coalesce((select jsonb_agg(jsonb_build_object('type', d.type, 'chemin', d.chemin) order by d.type)
+                               from public.documents d where d.user_id = l.user_id), '[]'::jsonb)
+      ) order by l.created_at, l.user_id)
+      from public.loueurs l join public.profiles p on p.id = l.user_id
+      where l.verif = 'en_attente'), '[]'::jsonb),
+    -- RG05 : 5 photos, 3 documents (carte grise, contrôle technique, plaque), RG06 : plaque.
+    'annonces', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'id', v.id, 'marque', v.marque, 'modele', v.modele, 'annee', v.annee,
+        'categorie', v.categorie, 'ville', v.ville,
+        'wilaya_nom', (select w.nom_fr from public.wilayas w where w.code = v.wilaya),
+        'prix_jour', v.prix_jour, 'caution', v.caution, 'assurance', v.assurance,
+        'immatriculation', v.immatriculation, 'message', v.message,
+        'loueur_nom', l.nom_affiche, 'loueur_verif', l.verif,
+        'depuis', v.created_at,
+        'photos', coalesce((select jsonb_agg(jsonb_build_object('emplacement', ph.emplacement, 'chemin', ph.chemin)
+                                             order by array_position(array['av34', 'ar34', 'cote', 'int_av', 'int_ar', 'compteur'], ph.emplacement))
+                            from public.vehicule_photos ph where ph.vehicule_id = v.id), '[]'::jsonb),
+        'documents', coalesce((select jsonb_agg(jsonb_build_object('type', d.type, 'chemin', d.chemin) order by d.type)
+                               from public.vehicule_documents d where d.vehicule_id = v.id), '[]'::jsonb)
+      ) order by v.created_at, v.id)
+      from public.vehicules v join public.loueurs l on l.user_id = v.loueur_id
+      where v.statut = 'en_verification'), '[]'::jsonb),
+    -- Les 20 dernières décisions : qui, quoi, quand.
+    'journal', coalesce((
+      select jsonb_agg(x.ligne order by x.created_at desc, x.id desc)
+      from (
+        select j.id, j.created_at, jsonb_build_object(
+          'id', j.id, 'admin_nom', a.nom, 'objet', j.objet, 'decision', j.decision, 'le', j.created_at,
+          'cible', case j.objet
+            when 'vehicule' then (select v.marque || ' ' || v.modele from public.vehicules v where v.id = j.objet_id)
+            else (select p.nom from public.profiles p where p.id = j.objet_id) end
+        ) as ligne
+        from public.journal_admin j join public.profiles a on a.id = j.admin_id
+        order by j.created_at desc, j.id desc
+        limit 20
+      ) x), '[]'::jsonb)
+  );
+end;
+$$;
+
+revoke execute on function public.back_office() from public, anon;
+grant execute on function public.back_office() to authenticated;
+
+
+-- -----------------------------------------------------------------------------
+-- 14. Indicateur de marché (US08, YAL-18, RG08)
 -- Seule source du badge et du prix suggéré : rechercher_voitures(), fiche_voiture()
 -- et l'étape prix de la publication (US07) l'appellent ; l'interface ne calcule rien.
 --   Comparables : annonces en_ligne d'un loueur vérifié (celles que voit la

@@ -297,6 +297,7 @@ export const textes = {
     "erreur": "Vos réservations n’ont pas pu être chargées. Réessayez.",
     "baseAbsente": "Vos réservations s’afficheront dès que la base de données sera à jour.",
     "reessayer": "Réessayer",
+    "actualiser": "Actualiser",
     "connexion": "Connectez-vous pour voir vos réservations.",
     "periode": "Du {depart} au {retour} · {jours}",
     "statuts": {
@@ -310,5 +311,71 @@ export const textes = {
     "carte": "Carte",
     "especes": "Espèces",
     "aeroport": "Remise à l’aéroport"
+  },
+  "backOffice": {
+    "titre": "Back-office",
+    "lien": "Back-office (validations)",
+    "chargement": "Chargement des dossiers à valider…",
+    "connexion": "Connectez-vous avec le compte admin pour ouvrir le back-office.",
+    "seConnecter": "Se connecter",
+    "interdit": "Le back-office est réservé à l’admin.",
+    "baseAbsente": "Le back-office s’affichera dès que la base de données sera à jour.",
+    "erreur": "Les dossiers n’ont pas pu être chargés. Réessayez.",
+    "reessayer": "Réessayer",
+    "actualiser": "Actualiser",
+    "clients": "Clients en attente",
+    "loueurs": "Loueurs en attente",
+    "annonces": "Annonces en vérification",
+    "journal": "Dernières décisions",
+    "aucunClient": "Aucun dossier client en attente.",
+    "aucunLoueur": "Aucun dossier loueur en attente.",
+    "aucuneAnnonce": "Aucune annonce à vérifier.",
+    "aucuneDecision": "Aucune décision pour l’instant.",
+    "diaspora": "Diaspora",
+    "depuis": "Reçu le {date}",
+    "particulier": "Particulier",
+    "professionnel": "Professionnel",
+    "rc": "RC {rc}",
+    "nif": "NIF {nif}",
+    "documents": "Documents",
+    "aucunDocument": "Aucun document envoyé.",
+    "documentIndisponible": "{type} (illisible)",
+    "typesDocument": {
+      "permis_recto": "Permis recto",
+      "permis_verso": "Permis verso",
+      "identite": "Pièce d’identité",
+      "rc": "Registre du commerce",
+      "cg": "Carte grise",
+      "ct": "Contrôle technique",
+      "plaque": "Photo de la plaque"
+    },
+    "photos": "{n} photo(s) sur 5",
+    "prix": "{prix} DA / jour · caution {caution} DA",
+    "assurance": {
+      "loueur": "Assurance du loueur",
+      "partenaire": "Assurance partenaire"
+    },
+    "loueurNonVerifie": "Loueur pas encore vérifié",
+    "valider": "Valider",
+    "refuser": "Refuser",
+    "confirmerRefus": "Confirmer le refus",
+    "annuler": "Annuler",
+    "questionRefus": "Refuser ce dossier ? La personne devra renvoyer ses documents.",
+    "enCours": "Enregistrement…",
+    "fait": {
+      "valide": "{cible} : validé.",
+      "refuse": "{cible} : refusé."
+    },
+    "erreurDecision": "La décision n’a pas pu être enregistrée. Réessayez.",
+    "objets": {
+      "client": "Client",
+      "loueur": "Loueur",
+      "vehicule": "Annonce"
+    },
+    "decisions": {
+      "valide": "Validation",
+      "refuse": "Refus"
+    },
+    "ligneJournal": "{decision} · {objet} {cible} · {admin}, le {date}"
   }
 } as const

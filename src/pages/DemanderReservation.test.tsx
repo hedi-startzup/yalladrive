@@ -188,6 +188,15 @@ describe('US14 · Mes réservations', () => {
     expect(await screen.findByText(/Total : 18\s200 DA/)).toBeInTheDocument()
   })
 
+  it('US19 : « Actualiser » recharge la liste (repli si le temps réel n’est pas prêt)', async () => {
+    etat.rpc.mes_reservations = { data: [demande], error: null }
+    render(<MesReservations />)
+    expect(await screen.findByText('En attente')).toBeInTheDocument()
+    etat.rpc.mes_reservations = { data: [{ ...demande, statut: 'acceptee' }], error: null }
+    fireEvent.click(screen.getByRole('button', { name: textes.mesReservations.actualiser }))
+    expect(await screen.findByText('Acceptée')).toBeInTheDocument()
+  })
+
   it('dit quand il n’y a encore aucune réservation', async () => {
     etat.rpc.mes_reservations = { data: [], error: null }
     render(<MesReservations />)
