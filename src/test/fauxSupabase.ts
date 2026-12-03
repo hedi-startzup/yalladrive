@@ -1,6 +1,6 @@
 import type { Session } from '@supabase/supabase-js'
 
-// Faux client Supabase pour les tests : seule la partie auth utilisée par US04.
+// Faux client Supabase pour les tests : la partie auth utilisée par US04, et est_admin (US06).
 type Ecouteur = (evenement: string, session: Session | null) => void
 
 export function fausseSession(meta: Record<string, unknown> = {}): Session {
@@ -19,7 +19,7 @@ export function fausseSession(meta: Record<string, unknown> = {}): Session {
   } as Session
 }
 
-export function creerFauxSupabase(sessionInitiale: Session | null = null) {
+export function creerFauxSupabase(sessionInitiale: Session | null = null, admin = false) {
   const ecouteurs = new Set<Ecouteur>()
   let courante = sessionInitiale
   const emettre = (evenement: string, session: Session | null) => {
@@ -48,5 +48,9 @@ export function creerFauxSupabase(sessionInitiale: Session | null = null) {
       return { error: null }
     }),
   }
-  return { auth }
+  // US06 : l'accueil connecté demande à la base si l'utilisateur est admin.
+  const rpc = vi.fn(async (nom: string) =>
+    nom === 'est_admin' ? { data: admin, error: null } : { data: null, error: { code: 'PGRST202' } },
+  )
+  return { auth, rpc }
 }

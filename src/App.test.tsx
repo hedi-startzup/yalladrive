@@ -188,3 +188,19 @@ describe('US04 · Connexion', () => {
     expect(faux.auth.signOut).toHaveBeenCalled()
   })
 })
+
+describe('US06 · Accès au back-office', () => {
+  it('montre le lien du back-office à l’admin', async () => {
+    faux = creerFauxSupabase(fausseSession({ nom: 'Sofia' }), true)
+    render(<App />)
+    expect(await screen.findByRole('link', { name: textes.backOffice.lien })).toHaveAttribute('href', '#admin')
+  })
+
+  it('ne le montre pas aux autres comptes', async () => {
+    faux = creerFauxSupabase(fausseSession({ nom: 'Karim', est_loueur: true }))
+    render(<App />)
+    await screen.findByRole('heading', { name: `${t.bonjour} Karim` })
+    expect(faux.rpc).toHaveBeenCalledWith('est_admin')
+    expect(screen.queryByRole('link', { name: textes.backOffice.lien })).not.toBeInTheDocument()
+  })
+})
