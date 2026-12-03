@@ -8,6 +8,7 @@ import { textes } from './textes.ts'
 import PublierAnnonce from './pages/PublierAnnonce.tsx'
 import MesAnnonces from './pages/MesAnnonces.tsx'
 import Rechercher from './pages/Rechercher.tsx'
+import AutourDeMoi from './pages/AutourDeMoi.tsx'
 import FicheVoiture from './pages/FicheVoiture.tsx'
 import { lireAncreFiche } from './fiche/fiche.ts'
 import DemanderReservation from './pages/DemanderReservation.tsx'
@@ -33,6 +34,7 @@ export default function App() {
   if (ancre === '#publier') return <PublierAnnonce />
   if (ancre === '#mes-annonces') return <MesAnnonces />
   if (ancre === '#catalogue') return <Rechercher />
+  if (ancre === '#autour') return <AutourDeMoi />
   if (ancre === '#mes-reservations') return <MesReservations />
   if (ancre === '#admin') return <BackOffice />
   const demande = lireAncreReservation(ancre)

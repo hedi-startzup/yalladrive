@@ -227,6 +227,10 @@ export default function Rechercher() {
           </Bouton>
         </form>
 
+        <a href="#autour" className="inline-flex min-h-11 items-center text-vert underline underline-offset-2">
+          {t.versAutour}
+        </a>
+
         <Resultats etat={resultats} reessayer={() => {
           if (lieu) void lancer(lieu, depart, retour)
         }} />
@@ -275,7 +279,14 @@ function Resultats({ etat, reessayer }: { etat: EtatResultats; reessayer: () => 
   )
 }
 
-export function CarteVoiture({ voiture: v, lien }: { voiture: Voiture; lien?: string }) {
+// Sans dates (Autour de moi, US12) : ni jours ni total ; avec une distance à la place.
+type CarteProps = {
+  voiture: Omit<Voiture, 'jours' | 'total'> & Partial<Pick<Voiture, 'jours' | 'total'>>
+  lien?: string
+  distance?: string
+}
+
+export function CarteVoiture({ voiture: v, lien, distance }: CarteProps) {
   const badge = libelleBadge(v.badge)
   const titre = `${v.marque} ${v.modele}`
   return (
@@ -307,11 +318,12 @@ export function CarteVoiture({ voiture: v, lien }: { voiture: Voiture; lien?: st
         <p>
           <span className="text-xl font-semibold">{dinars.format(v.prix_jour)}</span> {t.parJour}
         </p>
-        {v.total !== null && (
+        {v.total != null && v.jours != null && (
           <p className="font-semibold">
             {(v.jours === 1 ? t.totalPourUn : t.totalPour.replace('{n}', String(v.jours))).replace('{montant}', dinars.format(v.total))}
           </p>
         )}
+        {distance && <p className="text-sm font-semibold text-vert">{distance}</p>}
       </div>
     </article>
   )
