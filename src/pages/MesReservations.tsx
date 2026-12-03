@@ -3,6 +3,7 @@ import { Bouton, MessageErreur } from '../composants/Formulaire.tsx'
 import { useSession } from '../lib/useSession.ts'
 import { urlPhoto } from '../recherche/recherche.ts'
 import { ErreurReservation, lienPaiement, mesReservations, type MaReservation, type Statut } from '../reservation/reservation.ts'
+import { lienNotation } from '../notes/notes.ts'
 import { textes } from '../textes.ts'
 
 const t = textes.mesReservations
@@ -102,6 +103,12 @@ export default function MesReservations() {
               </p>
               {r.total !== null && <p className="text-sm font-semibold">{t.total.replace('{montant}', dinars.format(r.total))}</p>}
               <Paiement r={r} />
+              {/* US18 · RG14 : noter le loueur et la voiture après la location. */}
+              {r.statut === 'terminee' && (
+                <a href={lienNotation(r.id)} className="inline-flex min-h-11 items-center justify-center self-start rounded-lg border border-vert px-4 font-semibold text-vert">
+                  {textes.notation.lien}
+                </a>
+              )}
             </div>
           </li>
         ))}

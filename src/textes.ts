@@ -392,6 +392,37 @@ export const textes = {
     "plusEnAttente": "Cette demande n’attend plus de paiement.",
     "versReservations": "Voir mes réservations"
   },
+  "notation": {
+    "titre": "Noter la location",
+    "lien": "Noter",
+    "intro": "{voiture} · du {depart} au {retour}. Votre note aide les prochains.",
+    "chargement": "Chargement…",
+    "connexion": "Connectez-vous pour donner votre note.",
+    "introuvable": "Cette location est introuvable.",
+    "pasTerminee": "Vous pourrez noter une fois la location terminée.",
+    "erreur": "La location n’a pas pu être chargée. Vérifiez votre connexion et réessayez.",
+    "baseAbsente": "Les notes seront disponibles dès que la base de données sera à jour.",
+    "reessayer": "Réessayer",
+    "cibles": {
+      "loueur": "Le loueur : {nom}",
+      "vehicule": "La voiture : {nom}",
+      "client": "Le client : {nom}"
+    },
+    "etoiles": "Note",
+    "etoile": {
+      "un": "1 étoile",
+      "plusieurs": "{n} étoiles"
+    },
+    "commentaire": "Commentaire (facultatif)",
+    "aideCommentaire": "{n} / 300 caractères",
+    "choisir": "Choisissez de 1 à 5 étoiles.",
+    "envoyer": "Envoyer la note",
+    "envoi": "Envoi…",
+    "echec": "La note n’a pas pu être envoyée. Réessayez.",
+    "donnee": "Votre note : {n} / 5",
+    "merci": "Merci, votre note est enregistrée.",
+    "retour": "Retour"
+  },
   "backOffice": {
     "titre": "Back-office",
     "lien": "Back-office (validations)",

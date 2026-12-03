@@ -15,6 +15,8 @@ import DemanderReservation from './pages/DemanderReservation.tsx'
 import MesReservations from './pages/MesReservations.tsx'
 import { lireAncrePaiement, lireAncreReservation } from './reservation/reservation.ts'
 import PaiementAcompte from './pages/PaiementAcompte.tsx'
+import Noter from './pages/Noter.tsx'
+import { lireAncreNotation } from './notes/notes.ts'
 import BackOffice from './pages/BackOffice.tsx'
 import MesDocuments from './pages/MesDocuments.tsx'
 
@@ -40,6 +42,8 @@ export default function App() {
   if (ancre === '#mes-reservations') return <MesReservations />
   if (ancre === '#admin') return <BackOffice />
   if (ancre === '#documents') return <MesDocuments />
+  const notation = lireAncreNotation(ancre)
+  if (notation) return <Noter key={ancre} id={notation} />
   const paiement = lireAncrePaiement(ancre)
   if (paiement) return <PaiementAcompte key={ancre} id={paiement} />
   const demande = lireAncreReservation(ancre)
