@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import App from './App.tsx'
 import { textes } from './textes.ts'
 import { creerFauxSupabase, fausseSession } from './test/fauxSupabase.ts'
@@ -200,7 +200,11 @@ describe('US06 · Accès au back-office', () => {
     faux = creerFauxSupabase(fausseSession({ nom: 'Karim', est_loueur: true }))
     render(<App />)
     await screen.findByRole('heading', { name: `${t.bonjour} Karim` })
-    expect(faux.rpc).toHaveBeenCalledWith('est_admin')
+    // On attend la réponse de la base avant de vérifier que le lien reste absent.
+    await waitFor(() => expect(faux!.rpc).toHaveBeenCalledWith('est_admin'))
+    await act(async () => {
+      await faux!.rpc.mock.results[0]?.value
+    })
     expect(screen.queryByRole('link', { name: textes.backOffice.lien })).not.toBeInTheDocument()
   })
 })
