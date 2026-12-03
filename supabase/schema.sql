@@ -1195,4 +1195,74 @@ grant execute on function public.voiture_disponible(uuid, date, date) to anon, a
 grant execute on function public.suggerer_lieux(text) to anon, authenticated;
 grant execute on function public.rechercher_voitures(text, bigint, date, date) to anon, authenticated;
 
+
+-- -----------------------------------------------------------------------------
+-- 11. Fiche d'une voiture (US11, YAL-21)
+-- Même règle que la recherche : SECURITY DEFINER, seulement une annonce en_ligne
+-- d'un loueur vérifié (RG05), seulement des colonnes publiques. Ni téléphone
+-- (RG13), ni immatriculation, ni documents, ni identifiant du loueur.
+-- Renvoie null si la voiture n'est pas (ou plus) visible.
+-- -----------------------------------------------------------------------------
+create or replace function public.fiche_voiture(p_id uuid, p_depart date default null, p_retour date default null)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v public.vehicules%rowtype;
+  l public.loueurs%rowtype;
+  avec_dates boolean := p_depart is not null and p_retour is not null;
+begin
+  -- RG09, comme rechercher_voitures() : dates facultatives, mais cohérentes.
+  if (p_depart is null) <> (p_retour is null)
+     or (avec_dates and (p_depart < current_date or p_retour <= p_depart)) then
+    raise exception 'Dates invalides : le départ ne peut pas être passé et le retour doit suivre le départ.'
+      using errcode = 'check_violation';
+  end if;
+
+  select * into v from public.vehicules where id = p_id and statut = 'en_ligne';
+  if not found or not public.loueur_verifie(v.loueur_id) then
+    return null;
+  end if;
+  select * into l from public.loueurs where user_id = v.loueur_id;
+
+  return jsonb_build_object(
+    'id', v.id, 'marque', v.marque, 'modele', v.modele, 'annee', v.annee,
+    'categorie', v.categorie,
+    'categorie_nom', (select c.nom from public.categories c where c.code = v.categorie),
+    'carburant', v.carburant, 'boite', v.boite, 'places', v.places,
+    'ville', v.ville, 'wilaya', v.wilaya,
+    'wilaya_nom', (select w.nom_fr from public.wilayas w where w.code = v.wilaya),
+    'prix_jour', v.prix_jour, 'caution', v.caution, 'assurance', v.assurance,
+    'aeroport', v.aeroport, 'message', v.message,
+    -- RG05 : dans l'ordre 3/4 avant, 3/4 arrière, côté, intérieur avant, arrière, compteur.
+    'photos', coalesce((
+      select jsonb_agg(jsonb_build_object('emplacement', p.emplacement, 'chemin', p.chemin)
+                       order by array_position(array['av34', 'ar34', 'cote', 'int_av', 'int_ar', 'compteur'], p.emplacement))
+      from public.vehicule_photos p where p.vehicule_id = v.id), '[]'::jsonb),
+    'equipements', coalesce((
+      select jsonb_agg(jsonb_build_object('code', e.code, 'nom', e.nom, 'prix_jour', ve.prix_jour) order by e.nom)
+      from public.vehicule_equipements ve join public.equipements e on e.code = ve.code
+      where ve.vehicule_id = v.id), '[]'::jsonb),
+    'loueur', jsonb_build_object(
+      'nom', l.nom_affiche, 'type', l.type,
+      'note', (select n.moyenne from public.notes_moyennes n where n.cible = 'loueur' and n.cible_id = l.user_id),
+      'avis', coalesce((select n.nombre from public.notes_moyennes n where n.cible = 'loueur' and n.cible_id = l.user_id), 0)),
+    -- RG14 : note de la voiture elle-même.
+    'note', (select n.moyenne from public.notes_moyennes n where n.cible = 'vehicule' and n.cible_id = v.id),
+    'avis', coalesce((select n.nombre from public.notes_moyennes n where n.cible = 'vehicule' and n.cible_id = v.id), 0),
+    -- RG08 : badge et médiane de la catégorie, remplis par market() à partir d'US08.
+    'badge', null, 'mediane', null,
+    'jours', case when avec_dates then p_retour - p_depart end,
+    'disponible', case when avec_dates then public.voiture_disponible(v.id, p_depart, p_retour) end,
+    -- RG10 : total rempli par quote() à partir d'US13 ; jamais calculé par l'interface.
+    'total', null
+  );
+end;
+$$;
+
+grant execute on function public.fiche_voiture(uuid, date, date) to anon, authenticated;
+
 commit;

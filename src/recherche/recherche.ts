@@ -51,7 +51,7 @@ export class ErreurRecherche extends Error {
   }
 }
 
-interface ErreurSupabase {
+export interface ErreurSupabase {
   code?: string
   message?: string
 }
@@ -61,7 +61,7 @@ function estBaseAbsente(e: ErreurSupabase): boolean {
   return ['PGRST202', 'PGRST205', '42883', '42P01'].includes(e.code ?? '')
 }
 
-function echec(quoi: string, e: ErreurSupabase): ErreurRecherche {
+export function echec(quoi: string, e: ErreurSupabase): ErreurRecherche {
   const raison: RaisonEchec = estBaseAbsente(e) ? 'base_absente' : 'erreur'
   // Le code seulement : jamais la saisie ni les données (pas de donnée personnelle).
   if (raison === 'erreur') console.warn(`${quoi} impossible`, e.code)
