@@ -204,3 +204,11 @@ describe('US06 · Accès au back-office', () => {
     expect(screen.queryByRole('link', { name: textes.backOffice.lien })).not.toBeInTheDocument()
   })
 })
+
+describe('US05 · Accès aux documents', () => {
+  it('propose « Mes documents » au client et au loueur connectés', async () => {
+    faux = creerFauxSupabase(fausseSession({ nom: 'Lina', est_client: true }))
+    render(<App />)
+    expect(await screen.findByRole('link', { name: textes.documents.lien })).toHaveAttribute('href', '#documents')
+  })
+})

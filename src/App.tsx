@@ -14,6 +14,7 @@ import DemanderReservation from './pages/DemanderReservation.tsx'
 import MesReservations from './pages/MesReservations.tsx'
 import { lireAncreReservation } from './reservation/reservation.ts'
 import BackOffice from './pages/BackOffice.tsx'
+import MesDocuments from './pages/MesDocuments.tsx'
 
 // Navigation provisoire par ancre (#publier) en attendant le routeur choisi par l'équipe.
 function useAncre(): string {
@@ -35,6 +36,7 @@ export default function App() {
   if (ancre === '#catalogue') return <Rechercher />
   if (ancre === '#mes-reservations') return <MesReservations />
   if (ancre === '#admin') return <BackOffice />
+  if (ancre === '#documents') return <MesDocuments />
   const demande = lireAncreReservation(ancre)
   if (demande) return <DemanderReservation key={ancre} id={demande.id} dates={demande.dates} />
   const fiche = lireAncreFiche(ancre)
