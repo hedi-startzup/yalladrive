@@ -42,8 +42,8 @@ type EtatDevis =
 function Cadre({ id, dates, children }: { id: string; dates: Dates | null; children: ReactNode }) {
   return (
     <div className="min-h-dvh flex flex-col">
-      <header className="px-5 py-4 bg-vert text-blanc flex items-center justify-between gap-3">
-        <a href="#" aria-label={textes.publier.retourAccueil} className="inline-flex min-h-11 items-center font-titre text-xl font-semibold">
+      <header className="entete">
+        <a href="#" aria-label={textes.publier.retourAccueil} className="logo">
           {textes.nom}
         </a>
         <a href={lienFiche(id, dates)} className="inline-flex min-h-11 items-center underline underline-offset-2">
@@ -51,7 +51,7 @@ function Cadre({ id, dates, children }: { id: string; dates: Dates | null; child
         </a>
       </header>
       <main className="flex-1 px-5 py-6 max-w-xl w-full mx-auto flex flex-col gap-6">
-        <h1 className="font-titre text-3xl font-semibold">{t.titre}</h1>
+        <h1 className="font-titre text-4xl font-extrabold">{t.titre}</h1>
         {children}
       </main>
       <footer className="px-5 py-4 text-sm text-vert-fonce/70">{textes.pied}</footer>
@@ -94,15 +94,15 @@ export default function DemanderReservation({ id, dates }: { id: string; dates: 
     contenu = (
       <div className="flex flex-col gap-3">
         <p>{t.connexion}</p>
-        <a href="#" className="inline-flex min-h-11 items-center justify-center rounded-lg bg-vert px-6 font-semibold text-blanc">
+        <a href="#" className="btn-plein">
           {t.seConnecter}
         </a>
       </div>
     )
   } else if (etat.genre === 'introuvable') {
-    contenu = <p role="status" className="rounded-lg border border-vert-fonce/20 px-3 py-4">{t.introuvable}</p>
+    contenu = <p role="status" className="rounded-2xl border border-vert-fonce/10 bg-blanc px-4 py-5">{t.introuvable}</p>
   } else if (etat.genre === 'pas_client') {
-    contenu = <p role="status" className="rounded-lg border border-vert-fonce/20 px-3 py-4">{t.pasClient}</p>
+    contenu = <p role="status" className="rounded-2xl border border-vert-fonce/10 bg-blanc px-4 py-5">{t.pasClient}</p>
   } else if (etat.genre === 'base_absente') {
     contenu = <p role="status" className="rounded-lg bg-menthe/40 px-3 py-2">{t.baseAbsente}</p>
   } else if (etat.genre === 'erreur') {
@@ -206,7 +206,7 @@ function Formulaire({ fiche: f, verif, datesInitiales }: { fiche: Fiche; verif: 
       )}
 
       <fieldset className="flex flex-col gap-3">
-        <legend className="font-titre text-xl font-semibold">{t.dates}</legend>
+        <legend className="font-titre text-xl font-bold">{t.dates}</legend>
         <div className="grid grid-cols-2 gap-3">
           <Champ id="reservation-depart" libelle={textes.recherche.depart} type="date" min={jour} value={depart}
             onChange={(e) => setDepart(e.target.value)}
@@ -219,7 +219,7 @@ function Formulaire({ fiche: f, verif, datesInitiales }: { fiche: Fiche; verif: 
       </fieldset>
 
       <fieldset className="flex flex-col gap-2">
-        <legend className="font-titre text-xl font-semibold">{t.remise}</legend>
+        <legend className="font-titre text-xl font-bold">{t.remise}</legend>
         <Option nom="remise" checked={remise === 'loueur'} onChange={() => setRemise('loueur')}>
           {t.remiseLoueur.replace('{lieu}', lieu)}
         </Option>
@@ -231,7 +231,7 @@ function Formulaire({ fiche: f, verif, datesInitiales }: { fiche: Fiche; verif: 
       </fieldset>
 
       <fieldset className="flex flex-col gap-2">
-        <legend className="font-titre text-xl font-semibold">{t.equipements}</legend>
+        <legend className="font-titre text-xl font-bold">{t.equipements}</legend>
         {f.equipements.length === 0 && <p>{t.aucunEquipement}</p>}
         {f.equipements.map((e) => (
           <Option key={e.code} type="checkbox" nom="equipements" checked={equipements.includes(e.code)} onChange={() => basculer(e.code)}>
@@ -242,7 +242,7 @@ function Formulaire({ fiche: f, verif, datesInitiales }: { fiche: Fiche; verif: 
 
       {/* RG11 : espèces seulement si le loueur les accepte. */}
       <fieldset className="flex flex-col gap-2">
-        <legend className="font-titre text-xl font-semibold">{t.paiement}</legend>
+        <legend className="font-titre text-xl font-bold">{t.paiement}</legend>
         <Option nom="paiement" checked={paiement === 'carte'} onChange={() => setPaiement('carte')}>{t.carte}</Option>
         {f.loueur.accepte_especes ? (
           <Option nom="paiement" checked={paiement === 'especes'} onChange={() => setPaiement('especes')}>{t.especes}</Option>
@@ -251,8 +251,8 @@ function Formulaire({ fiche: f, verif, datesInitiales }: { fiche: Fiche; verif: 
         )}
       </fieldset>
 
-      <section aria-labelledby="reservation-recap" className="flex flex-col gap-2 rounded-xl border border-vert-fonce/15 p-4">
-        <h2 id="reservation-recap" className="font-titre text-xl font-semibold">{t.recapitulatif}</h2>
+      <section aria-labelledby="reservation-recap" className="flex flex-col gap-2 rounded-2xl border border-vert-fonce/10 bg-blanc p-4">
+        <h2 id="reservation-recap" className="font-titre text-xl font-bold">{t.recapitulatif}</h2>
         <Recapitulatif etat={devis} paiement={paiement} />
       </section>
 

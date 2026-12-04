@@ -47,8 +47,8 @@ export default function FicheVoiture({ id, dates }: { id: string; dates: Dates |
 
   return (
     <div className="min-h-dvh flex flex-col">
-      <header className="px-5 py-4 bg-vert text-blanc flex items-center justify-between gap-3">
-        <a href="#" aria-label={textes.publier.retourAccueil} className="inline-flex min-h-11 items-center font-titre text-xl font-semibold">
+      <header className="entete">
+        <a href="#" aria-label={textes.publier.retourAccueil} className="logo">
           {textes.nom}
         </a>
         <a href="#catalogue" className="inline-flex min-h-11 items-center underline underline-offset-2">
@@ -58,7 +58,7 @@ export default function FicheVoiture({ id, dates }: { id: string; dates: Dates |
       <main className="flex-1 px-5 py-6 max-w-xl w-full mx-auto flex flex-col gap-6">
         {etat.genre === 'chargement' && <p role="status">{t.chargement}</p>}
         {etat.genre === 'introuvable' && (
-          <p role="status" className="rounded-lg border border-vert-fonce/20 px-3 py-4">{t.introuvable}</p>
+          <p role="status" className="rounded-2xl border border-vert-fonce/10 bg-blanc px-4 py-5">{t.introuvable}</p>
         )}
         {etat.genre === 'base_absente' && <p role="status" className="rounded-lg bg-menthe/40 px-3 py-2">{t.baseAbsente}</p>}
         {etat.genre === 'erreur' && (
@@ -99,7 +99,7 @@ function Contenu({ fiche: f, dates }: { fiche: Fiche; dates: Dates | null }) {
 
       <section className="flex flex-col gap-2" aria-labelledby="fiche-titre">
         <div className="flex items-start justify-between gap-3">
-          <h1 id="fiche-titre" className="font-titre text-3xl font-semibold">
+          <h1 id="fiche-titre" className="font-titre text-4xl font-extrabold">
             {titre} <span className="font-texte text-lg font-normal text-vert-fonce/70">{f.annee}</span>
           </h1>
           {badge && <span className="shrink-0 rounded-full bg-menthe px-3 py-1 text-sm font-semibold">{badge}</span>}
@@ -201,7 +201,7 @@ function Contenu({ fiche: f, dates }: { fiche: Fiche; dates: Dates | null }) {
             </p>
             {dates && f.disponible !== false ? (
               // US14 : la demande de réservation, avec les dates choisies.
-              <a href={lienReservation(f.id, dates)} className="inline-flex min-h-11 items-center rounded-lg bg-vert px-6 font-semibold text-blanc">
+              <a href={lienReservation(f.id, dates)} className="btn-plein">
                 {t.reserver}
               </a>
             ) : (
@@ -219,7 +219,7 @@ function Contenu({ fiche: f, dates }: { fiche: Fiche; dates: Dates | null }) {
 function Bloc({ titre, id, children }: { titre: string; id: string; children: ReactNode }) {
   return (
     <section aria-labelledby={id} className="flex flex-col gap-2 border-t border-vert-fonce/15 pt-4">
-      <h2 id={id} className="font-titre text-xl font-semibold">{titre}</h2>
+      <h2 id={id} className="font-titre text-xl font-bold">{titre}</h2>
       {children}
     </section>
   )

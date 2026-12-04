@@ -75,7 +75,7 @@ export default function MesDocuments() {
     contenu = (
       <div className="flex flex-col gap-3">
         <p>{t.connexion}</p>
-        <a href="#" className="inline-flex min-h-11 items-center justify-center rounded-lg bg-vert px-6 font-semibold text-blanc">
+        <a href="#" className="btn-plein">
           {t.seConnecter}
         </a>
       </div>
@@ -96,7 +96,7 @@ export default function MesDocuments() {
     const { dossier } = etat
     const pieces = piecesDemandees(dossier)
     contenu = !dossier.client && !dossier.loueur ? (
-      <p role="status" className="rounded-lg border border-vert-fonce/20 px-3 py-4">{t.aucunRole}</p>
+      <p role="status" className="rounded-2xl border border-vert-fonce/10 bg-blanc px-4 py-5">{t.aucunRole}</p>
     ) : (
       <>
         <div className="flex flex-col gap-3">
@@ -107,7 +107,7 @@ export default function MesDocuments() {
         {information && <p role="status" className="rounded-lg bg-menthe/40 px-3 py-2">{information}</p>}
 
         <section className="flex flex-col gap-3" aria-labelledby="pieces">
-          <h2 id="pieces" className="font-titre text-xl font-semibold">{t.pieces}</h2>
+          <h2 id="pieces" className="font-titre text-xl font-bold">{t.pieces}</h2>
           <p className="text-sm text-vert-fonce/70">{t.aide}</p>
           <ul className="flex flex-col gap-3">
             {pieces.map((type) => (
@@ -127,7 +127,7 @@ export default function MesDocuments() {
         )}
 
         {dossier.client?.statut === 'verifie' && (
-          <a href="#catalogue" className="inline-flex min-h-11 items-center justify-center rounded-lg bg-vert px-6 font-semibold text-blanc">
+          <a href="#catalogue" className="btn-plein">
             {t.reserver}
           </a>
         )}
@@ -137,14 +137,14 @@ export default function MesDocuments() {
 
   return (
     <div className="min-h-dvh flex flex-col">
-      <header className="px-5 py-4 bg-vert text-blanc">
-        <a href="#" aria-label={textes.publier.retourAccueil} className="inline-flex min-h-11 items-center font-titre text-xl font-semibold">
+      <header className="entete">
+        <a href="#" aria-label={textes.publier.retourAccueil} className="logo">
           {textes.nom}
         </a>
       </header>
       <main className="flex-1 px-5 py-6 max-w-xl w-full mx-auto flex flex-col gap-6">
         <div className="flex flex-col gap-2">
-          <h1 className="font-titre text-3xl font-semibold">{t.titre}</h1>
+          <h1 className="font-titre text-4xl font-extrabold">{t.titre}</h1>
           <p className="text-sm">{t.intro}</p>
         </div>
         {contenu}
@@ -157,7 +157,7 @@ export default function MesDocuments() {
 function Statuts({ titre, role }: { titre: string; role: DossierRole }) {
   const numeros = role.manquantes.filter((m) => m === 'numero_rc' || m === 'numero_nif').map((m) => t.manque[m])
   return (
-    <div className="flex flex-col gap-1 rounded-xl border border-vert-fonce/15 p-3">
+    <div className="flex flex-col gap-1 rounded-2xl border border-vert-fonce/10 bg-blanc p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-semibold">{titre}</h2>
         <span className={`rounded-full px-3 py-1 text-xs font-semibold ${couleurStatut[role.statut]}`}>{t.statuts[role.statut]}</span>
@@ -203,7 +203,7 @@ function Piece({ type, recue, userId, apresEnvoi }: { type: TypePiece; recue: st
   }
 
   return (
-    <li className="flex flex-col gap-2 rounded-xl border border-vert-fonce/15 p-3">
+    <li className="flex flex-col gap-2 rounded-2xl border border-vert-fonce/10 bg-blanc p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="font-semibold">{nom}</p>
         <span className={`text-sm ${recue ? 'text-vert' : 'text-vert-fonce/70'}`}>
@@ -262,7 +262,7 @@ function Agence({ loueur, userId, apresEnvoi }: { loueur: DossierLoueur; userId:
 
   return (
     <section className="flex flex-col gap-3" aria-labelledby="agence">
-      <h2 id="agence" className="font-titre text-xl font-semibold">{t.agence}</h2>
+      <h2 id="agence" className="font-titre text-xl font-bold">{t.agence}</h2>
       <p className="text-sm text-vert-fonce/70">{t.agenceAide}</p>
       <form noValidate onSubmit={soumettre} className="flex flex-col gap-3">
         <Champ id="rc" libelle={t.rc} aide={t.rcAide} value={rc} erreur={erreurs.rc} autoComplete="off" onChange={(e) => setRc(e.target.value)} />

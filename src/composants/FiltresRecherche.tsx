@@ -45,7 +45,7 @@ export default function FiltresRecherche({ voitures, filtres: f, tri, changerFil
       <div className="flex flex-wrap items-center gap-3">
         <label htmlFor="recherche-tri" className="font-semibold">{t.trier}</label>
         <select id="recherche-tri" value={tri} onChange={(e) => changerTri(e.target.value as Tri)}
-          className="min-h-11 rounded-lg border border-vert-fonce/30 bg-blanc px-3">
+          className="min-h-12 rounded-xl border border-vert-fonce/15 bg-blanc px-3">
           {TRIS.map((x) => (
             <option key={x} value={x} disabled={x === 'proche' && !fournies.distance}>{t.tris[x]}</option>
           ))}

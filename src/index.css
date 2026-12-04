@@ -1,8 +1,52 @@
 @import 'tailwindcss';
 @import './theme.css';
 
-html {
-  font-family: var(--font-texte);
-  background: var(--color-blanc);
-  color: var(--color-vert-fonce);
+@layer base {
+  html {
+    font-family: var(--font-texte);
+    background: var(--color-sable);
+    color: var(--color-vert-fonce);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Titres serrés et gras, comme sur les sites de location actuels. */
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-titre);
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+  h1 {
+    font-weight: 800;
+    line-height: 1.05;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-vert);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  /* En-tête commun : clair, collé en haut, légèrement translucide. */
+  .entete {
+    @apply sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-vert-fonce/10 bg-blanc/85 px-5 py-2 text-vert-fonce backdrop-blur-md;
+  }
+  .logo {
+    @apply inline-flex min-h-11 items-center gap-2 font-titre text-2xl font-extrabold tracking-tight;
+  }
+  .logo::before {
+    content: '';
+    @apply size-7 shrink-0 rounded-lg bg-linear-135 from-vert to-menthe;
+  }
+
+  /* Boutons et liens d'action : pilules, 44 px de haut au moins. */
+  .btn-plein {
+    @apply inline-flex min-h-12 items-center justify-center rounded-full bg-vert px-6 font-semibold text-blanc shadow-lg shadow-vert/20 transition hover:bg-vert-fonce active:scale-[.98] disabled:opacity-60 disabled:shadow-none;
+  }
+  .btn-contour {
+    @apply inline-flex min-h-12 items-center justify-center rounded-full border border-vert-fonce/15 bg-blanc px-6 font-semibold text-vert-fonce transition hover:border-vert hover:text-vert active:scale-[.98];
+  }
 }

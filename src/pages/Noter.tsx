@@ -50,7 +50,7 @@ export default function Noter({ id }: { id: string }) {
     contenu = (
       <div className="flex flex-col gap-3">
         <p>{t.connexion}</p>
-        <a href="#" className="inline-flex min-h-11 items-center justify-center rounded-lg bg-vert px-6 font-semibold text-blanc">
+        <a href="#" className="btn-plein">
           {textes.reservation.seConnecter}
         </a>
       </div>
@@ -68,7 +68,7 @@ export default function Noter({ id }: { id: string }) {
       </div>
     )
   } else if (etat.genre === 'donnees' && etat.liste.length === 0) {
-    contenu = <p role="status" className="rounded-lg border border-vert-fonce/20 px-3 py-4">{t.introuvable}</p>
+    contenu = <p role="status" className="rounded-2xl border border-vert-fonce/10 bg-blanc px-4 py-5">{t.introuvable}</p>
   } else if (etat.genre === 'donnees') {
     const [premier] = etat.liste
     contenu = (
@@ -90,13 +90,13 @@ export default function Noter({ id }: { id: string }) {
 
   return (
     <div className="min-h-dvh flex flex-col">
-      <header className="px-5 py-4 bg-vert text-blanc">
-        <a href="#" aria-label={textes.publier.retourAccueil} className="inline-flex min-h-11 items-center font-titre text-xl font-semibold">
+      <header className="entete">
+        <a href="#" aria-label={textes.publier.retourAccueil} className="logo">
           {textes.nom}
         </a>
       </header>
       <main className="flex-1 px-5 py-6 max-w-xl w-full mx-auto flex flex-col gap-6">
-        <h1 className="font-titre text-3xl font-semibold">{t.titre}</h1>
+        <h1 className="font-titre text-4xl font-extrabold">{t.titre}</h1>
         {contenu}
         <Bouton variante="lien" onClick={() => window.history.back()}>{t.retour}</Bouton>
       </main>
@@ -135,8 +135,8 @@ function FormulaireNote({ reservationId, aNoter }: { reservationId: string; aNot
 
   if (donnee !== null) {
     return (
-      <section aria-label={titre} className="flex flex-col gap-1 rounded-xl border border-vert-fonce/15 p-4">
-        <h2 className="font-titre text-xl font-semibold">{titre}</h2>
+      <section aria-label={titre} className="flex flex-col gap-1 rounded-2xl border border-vert-fonce/10 bg-blanc p-4">
+        <h2 className="font-titre text-xl font-bold">{titre}</h2>
         <p role="status" className="font-semibold">
           <span aria-hidden="true" className="text-vert">{'★'.repeat(donnee)}{'☆'.repeat(5 - donnee)} </span>
           {t.donnee.replace('{n}', String(donnee))}
@@ -149,7 +149,7 @@ function FormulaireNote({ reservationId, aNoter }: { reservationId: string; aNot
 
   return (
     <form aria-label={titre} onSubmit={(e) => void envoyer(e)} className="flex flex-col gap-3 rounded-xl border-2 border-vert p-4">
-      <h2 className="font-titre text-xl font-semibold">{titre}</h2>
+      <h2 className="font-titre text-xl font-bold">{titre}</h2>
       <fieldset className="flex flex-col gap-1">
         <legend className="font-semibold">{t.etoiles}</legend>
         <div className="flex gap-1">

@@ -91,10 +91,10 @@ function Compte() {
 
   return (
     <div className="min-h-dvh flex flex-col">
-      <header className="px-5 py-4 bg-vert text-blanc">
-        <span className="font-titre text-xl font-semibold">{textes.nom}</span>
+      <header className="entete">
+        <span className="logo">{textes.nom}</span>
       </header>
-      <main className="flex-1 px-5 py-10 max-w-xl w-full mx-auto">{contenu}</main>
+      <main className="flex-1 px-5 py-8 max-w-xl w-full mx-auto">{contenu}</main>
       <footer className="px-5 py-4 text-sm text-vert-fonce/70">{textes.pied}</footer>
     </div>
   )
@@ -103,29 +103,34 @@ function Compte() {
 function AccueilVisiteur({ versConnexion, versInscription }: { versConnexion: () => void; versInscription: () => void }) {
   return (
     <>
-      <h1 className="font-titre text-4xl font-semibold text-vert-fonce">{textes.nom}</h1>
-      <p className="mt-3 text-lg">{textes.promesse}</p>
-      <ol className="mt-8 space-y-3">
+      {/* Bandeau d'accroche : grand titre, comme sur les sites de location actuels. */}
+      <section className="relative overflow-hidden rounded-[2rem] bg-vert-fonce px-6 pb-8 pt-10 text-blanc shadow-2xl shadow-vert-fonce/30">
+        <div aria-hidden="true" className="absolute -right-16 -top-16 size-56 rounded-full bg-vert blur-3xl opacity-70" />
+        <div aria-hidden="true" className="absolute -bottom-20 -left-10 size-48 rounded-full bg-menthe/40 blur-3xl" />
+        <div className="relative">
+          <p className="inline-flex rounded-full border border-blanc/20 px-3 py-1 text-xs font-semibold uppercase tracking-[0.15em] text-menthe">
+            {textes.surtitre}
+          </p>
+          <h1 className="mt-5 font-titre text-6xl font-extrabold tracking-tighter">{textes.nom}</h1>
+          <p className="mt-1 font-titre text-4xl font-bold tracking-tight text-menthe">{textes.accroche}</p>
+          <p className="mt-5 text-lg text-blanc/80">{textes.promesse}</p>
+          <a href="#catalogue" className="btn-plein mt-8 w-full bg-blanc text-vert-fonce shadow-none hover:bg-menthe">
+            {textes.action}
+          </a>
+        </div>
+      </section>
+      <ol className="mt-8 grid gap-3">
         {textes.etapes.map((etape, i) => (
-          <li key={etape} className="flex items-center gap-3">
-            <span aria-hidden="true" className="grid place-items-center size-8 rounded-full bg-menthe text-vert-fonce font-semibold">
-              {i + 1}
+          <li key={etape} className="flex items-center gap-4 rounded-2xl bg-blanc px-4 py-4 font-semibold shadow-sm">
+            <span aria-hidden="true" className="font-titre text-3xl font-extrabold text-vert/30">
+              {String(i + 1).padStart(2, '0')}
             </span>
             {etape}
           </li>
         ))}
       </ol>
-      <div className="mt-10 flex flex-col gap-3">
-        <a
-          href="#catalogue"
-          className="inline-flex items-center justify-center min-h-11 px-6 rounded-lg bg-vert text-blanc font-semibold"
-        >
-          {textes.action}
-        </a>
-        <a
-          href="#publier"
-          className="inline-flex items-center justify-center min-h-11 px-6 rounded-lg border border-vert text-vert font-semibold"
-        >
+      <div className="mt-8 flex flex-col gap-3">
+        <a href="#publier" className="btn-contour">
           {textes.publier.titre}
         </a>
         <Bouton onClick={versInscription}>{textes.compte.creerCompte}</Bouton>

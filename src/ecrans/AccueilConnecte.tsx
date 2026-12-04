@@ -51,7 +51,7 @@ export default function AccueilConnecte({ session, apresDeconnexion }: Props) {
 
   return (
     <section className="flex flex-col gap-5">
-      <h1 className="font-titre text-3xl font-semibold">
+      <h1 className="font-titre text-4xl font-extrabold">
         {t.bonjour}
         {meta.nom ? ` ${meta.nom}` : ''}
       </h1>
@@ -62,14 +62,14 @@ export default function AccueilConnecte({ session, apresDeconnexion }: Props) {
       )}
       <a
         href="#catalogue"
-        className="inline-flex items-center justify-center min-h-11 px-6 rounded-lg bg-vert text-blanc font-semibold"
+        className="btn-plein"
       >
         {textes.action}
       </a>
       {(meta.est_client || meta.est_loueur) && (
         <a
           href="#documents"
-          className="inline-flex items-center justify-center min-h-11 px-6 rounded-lg border border-vert text-vert font-semibold"
+          className="btn-contour"
         >
           {textes.documents.lien}
         </a>
@@ -77,7 +77,7 @@ export default function AccueilConnecte({ session, apresDeconnexion }: Props) {
       {meta.est_client && (
         <a
           href="#mes-reservations"
-          className="inline-flex items-center justify-center min-h-11 px-6 rounded-lg border border-vert text-vert font-semibold"
+          className="btn-contour"
         >
           {textes.mesReservations.titre}
         </a>
@@ -87,7 +87,7 @@ export default function AccueilConnecte({ session, apresDeconnexion }: Props) {
           <a
             href="#mes-demandes"
             aria-label={enAttente > 0 ? `${textes.mesDemandes.titre}, ${enAttente} ${textes.mesDemandes.enAttente}` : undefined}
-            className="inline-flex items-center justify-center min-h-11 px-6 rounded-lg border border-vert text-vert font-semibold"
+            className="btn-contour"
           >
             {textes.mesDemandes.titre}
             {enAttente > 0 && (
@@ -98,13 +98,13 @@ export default function AccueilConnecte({ session, apresDeconnexion }: Props) {
           </a>
           <a
             href="#publier"
-            className="inline-flex items-center justify-center min-h-11 px-6 rounded-lg border border-vert text-vert font-semibold"
+            className="btn-contour"
           >
             {textes.publier.titre}
           </a>
           <a
             href="#mes-annonces"
-            className="inline-flex items-center justify-center min-h-11 px-6 rounded-lg border border-vert text-vert font-semibold"
+            className="btn-contour"
           >
             {textes.mesAnnonces.titre}
           </a>
@@ -113,7 +113,7 @@ export default function AccueilConnecte({ session, apresDeconnexion }: Props) {
       {admin && (
         <a
           href="#admin"
-          className="inline-flex items-center justify-center min-h-11 px-6 rounded-lg border border-vert text-vert font-semibold"
+          className="btn-contour"
         >
           {textes.backOffice.lien}
         </a>

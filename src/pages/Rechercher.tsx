@@ -150,13 +150,13 @@ export default function Rechercher() {
 
   return (
     <div className="min-h-dvh flex flex-col">
-      <header className="px-5 py-4 bg-vert text-blanc">
-        <a href="#" aria-label={textes.publier.retourAccueil} className="inline-flex min-h-11 items-center font-titre text-xl font-semibold">
+      <header className="entete">
+        <a href="#" aria-label={textes.publier.retourAccueil} className="logo">
           {textes.nom}
         </a>
       </header>
       <main className="flex-1 px-5 py-8 max-w-xl w-full mx-auto flex flex-col gap-6">
-        <h1 className="font-titre text-3xl font-semibold">{t.titre}</h1>
+        <h1 className="font-titre text-4xl font-extrabold">{t.titre}</h1>
 
         <form className="flex flex-col gap-4" onSubmit={soumettre} noValidate>
           <div className="relative flex flex-col gap-1">
@@ -257,7 +257,7 @@ function Resultats({ etat, reessayer }: { etat: EtatResultats; reessayer: () => 
   }
   if (etat.voitures.length === 0) {
     return (
-      <p role="status" className="rounded-lg border border-vert-fonce/20 px-3 py-4">
+      <p role="status" className="rounded-2xl border border-vert-fonce/10 bg-blanc px-4 py-5">
         {t.vide
           .replace('{lieu}', libelleLieu(etat.lieu))
           .replace('{depart}', afficherDate(etat.depart))
@@ -279,7 +279,7 @@ function ListeVoitures({ etat }: { etat: Extract<EtatResultats, { genre: 'donnee
   return (
     <section className="flex flex-col gap-4" aria-labelledby="recherche-nombre">
       <FiltresRecherche voitures={etat.voitures} filtres={filtres} tri={triActif} changerFiltres={setFiltres} changerTri={setTri} />
-      <h2 id="recherche-nombre" aria-live="polite" className="font-titre text-xl font-semibold">
+      <h2 id="recherche-nombre" aria-live="polite" className="font-titre text-xl font-bold">
         {n === 0 ? textes.filtres.aucun : n === 1 ? t.resultats.une : t.resultats.plusieurs.replace('{n}', String(n))}
       </h2>
       <ul className="flex flex-col gap-4">
@@ -304,7 +304,7 @@ export function CarteVoiture({ voiture: v, lien, distance }: CarteProps) {
   const badge = libelleBadge(v.badge)
   const titre = `${v.marque} ${v.modele}`
   return (
-    <article className="relative overflow-hidden rounded-xl border border-vert-fonce/15 bg-blanc">
+    <article className="relative overflow-hidden rounded-2xl border border-vert-fonce/10 bg-blanc bg-blanc">
       {v.photo ? (
         <img src={urlPhoto(v.photo)} alt={`${titre} ${v.annee}`} loading="lazy" className="aspect-[4/3] w-full object-cover" />
       ) : (
@@ -312,7 +312,7 @@ export function CarteVoiture({ voiture: v, lien, distance }: CarteProps) {
       )}
       <div className="flex flex-col gap-2 p-4">
         <div className="flex items-start justify-between gap-3">
-          <h3 className="font-titre text-lg font-semibold">
+          <h3 className="font-titre text-lg font-bold">
             {lien ? (
               // Le lien couvre toute la carte (after:inset-0) : un seul arrêt au clavier.
               <a href={lien} className="after:absolute after:inset-0 after:content-['']">

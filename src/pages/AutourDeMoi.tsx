@@ -148,14 +148,14 @@ export default function AutourDeMoi() {
 
   return (
     <div className="min-h-dvh flex flex-col">
-      <header className="px-5 py-4 bg-vert text-blanc">
-        <a href="#" aria-label={textes.publier.retourAccueil} className="inline-flex min-h-11 items-center font-titre text-xl font-semibold">
+      <header className="entete">
+        <a href="#" aria-label={textes.publier.retourAccueil} className="logo">
           {textes.nom}
         </a>
       </header>
       <main className="flex-1 px-5 py-8 max-w-xl w-full mx-auto flex flex-col gap-6">
         <div className="flex flex-col gap-2">
-          <h1 className="font-titre text-3xl font-semibold">{t.titre}</h1>
+          <h1 className="font-titre text-4xl font-extrabold">{t.titre}</h1>
           <p className="text-sm text-vert-fonce/70">{t.intro}</p>
         </div>
 
@@ -306,7 +306,7 @@ function Resultats({
   if (resultat.voitures.length === 0) {
     const plus = rayonElargi(rayon)
     return (
-      <div role="status" className="flex flex-col gap-3 rounded-lg border border-vert-fonce/20 px-3 py-4">
+      <div role="status" className="flex flex-col gap-3 rounded-2xl border border-vert-fonce/10 bg-blanc px-4 py-5">
         <p>{plus ? t.vide.replace('{km}', String(rayon)) : t.videMax}</p>
         {plus && <Bouton onClick={() => elargir(plus)}>{t.elargir.replace('{km}', String(plus))}</Bouton>}
       </div>
@@ -315,7 +315,7 @@ function Resultats({
   const n = resultat.voitures.length
   return (
     <section className="flex flex-col gap-4" aria-labelledby="autour-nombre" aria-live="polite">
-      <h2 id="autour-nombre" className="font-titre text-xl font-semibold">
+      <h2 id="autour-nombre" className="font-titre text-xl font-bold">
         {(n === 1 ? t.resultats.une : t.resultats.plusieurs.replace('{n}', String(n))).replace('{km}', String(rayon))}
       </h2>
       <ul className="flex flex-col gap-4">

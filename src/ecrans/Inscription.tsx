@@ -68,7 +68,7 @@ export default function Inscription({ versConnexion, emailAConfirmer }: Props) {
 
   return (
     <section className="flex flex-col gap-5">
-      <h1 className="font-titre text-3xl font-semibold">{t.titreInscription}</h1>
+      <h1 className="font-titre text-4xl font-extrabold">{t.titreInscription}</h1>
       <form className="flex flex-col gap-4" onSubmit={soumettre} noValidate>
         <Champ id="inscription-nom" libelle={t.nom} autoComplete="name" required value={nom}
           onChange={(ev) => setNom(ev.target.value)} erreur={erreurs.nom} />

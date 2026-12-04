@@ -39,7 +39,7 @@ function enNombre(valeur: string): number | null {
 }
 
 const classeChamp =
-  'w-full min-h-11 rounded-lg border border-vert-fonce/30 bg-blanc px-3 text-base focus:outline-2 focus:outline-vert aria-[invalid=true]:border-rouge'
+  'w-full min-h-12 rounded-xl border border-vert-fonce/15 bg-blanc px-3 text-base focus:outline-2 focus:outline-vert aria-[invalid=true]:border-rouge'
 
 type Message = { genre: 'erreur' | 'info'; texte: string } | null
 
@@ -132,20 +132,20 @@ export default function PublierAnnonce() {
 
   return (
     <div className="min-h-dvh flex flex-col">
-      <header className="px-5 py-4 bg-vert text-blanc">
-        <a href="#" aria-label={t.retourAccueil} className="inline-flex min-h-11 items-center font-titre text-xl font-semibold">
+      <header className="entete">
+        <a href="#" aria-label={t.retourAccueil} className="logo">
           {textes.nom}
         </a>
       </header>
 
       <main className="flex-1 px-5 py-6 max-w-xl w-full mx-auto">
-        <h1 className="font-titre text-2xl font-semibold text-vert-fonce">{t.titre}</h1>
+        <h1 className="font-titre text-2xl font-bold text-vert-fonce">{t.titre}</h1>
         {envoyee ? (
           <div role="status" className="mt-6 rounded-lg bg-menthe/40 px-4 py-4">
             <p>{t.envoyee}</p>
             <a
               href="#mes-annonces"
-              className="mt-4 flex min-h-11 items-center justify-center rounded-lg bg-vert px-4 font-semibold text-blanc"
+              className="btn-plein mt-4 flex"
             >
               {t.voirMesAnnonces}
             </a>
@@ -418,7 +418,7 @@ export default function PublierAnnonce() {
               <button
                 type="button"
                 onClick={retour}
-                className="min-h-11 flex-1 rounded-lg border border-vert px-4 font-semibold text-vert"
+                className="min-h-11 flex-1 rounded-full border border-vert px-4 font-semibold text-vert"
               >
                 {t.retour}
               </button>
@@ -426,7 +426,7 @@ export default function PublierAnnonce() {
             <button
               type="submit"
               disabled={envoiEnCours}
-              className="min-h-11 flex-[2] rounded-lg bg-vert px-4 font-semibold text-blanc disabled:opacity-60"
+              className="btn-plein flex-[2] px-4"
             >
               {etape < NB_ETAPES - 1 ? t.suivant : envoiEnCours ? t.envoiEnCours : t.envoyer}
             </button>
@@ -521,7 +521,7 @@ function ChampFichier({ label, fichier, onChange }: { label: string; fichier: Bl
       )}
       <label
         htmlFor={id}
-        className="mt-2 flex min-h-11 cursor-pointer items-center justify-center rounded-lg border border-vert text-sm font-semibold text-vert focus-within:outline-2 focus-within:outline-vert"
+        className="mt-2 flex min-h-11 cursor-pointer items-center justify-center rounded-full border border-vert text-sm font-semibold text-vert focus-within:outline-2 focus-within:outline-vert"
       >
         {fichier ? t.remplacerPhoto : t.ajouterPhoto}
         <span className="sr-only"> · {label}</span>
