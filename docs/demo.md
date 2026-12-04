@@ -55,31 +55,31 @@ Deux téléphones (ou deux fenêtres à 375 px) : Lina d'un côté, Karim de l'a
 
 ## 5. Ce que vérifie US19 avant la répétition
 
-- [x] Toutes les pages s'utilisent à 375 px de large sans défilement horizontal : accueil, inscription, connexion, recherche et résultats (filtres et tri compris), autour de moi, fiche, demande de réservation, Mes réservations, Mes documents, back-office, Publier, Mes annonces (vérifié les 3 et 4 décembre avec des données simulées, noms et prix longs compris).
+- [x] Toutes les pages s'utilisent à 375 px de large sans défilement horizontal : accueil, inscription, connexion, recherche et résultats (filtres et tri compris), autour de moi, fiche, demande de réservation, paiement de test, Mes réservations, Mes demandes, Noter la location, Mes documents, back-office, Publier, Mes annonces (vérifié les 3 et 4 décembre avec des données simulées, noms et prix longs compris).
 - [x] Chaque photo a un texte alternatif. Le test `src/accessibilite.test.ts` le vérifie à chaque pull request, ainsi que l'absence de `alert`, `confirm` et `prompt`.
 - [x] Les comptes du scénario existent avec des données fictives (`supabase/donnees_de_test.sql`, US03). Hydra compte 3 voitures, dont une « bonne affaire » pour l'étape 3.
 - [x] Retour aux résultats depuis une fiche sans tout ressaisir (la dernière recherche est reprise).
-- [x] **Répétition technique automatique** : `src/demo.sql.test.ts` rejoue les sept étapes sur la vraie base (schéma, référentiels, données de démo) à chaque pull request. Si une modification casse la démo, la CI devient rouge.
+- [x] **Répétition technique automatique** : `src/demo.sql.test.ts` rejoue les sept étapes sur la vraie base (schéma, référentiels, données de démo), paiement et notes compris, à chaque pull request. Si une modification casse la démo, la CI devient rouge.
 - [ ] Le scénario est joué une fois en entier sur le lien en ligne (toute l'équipe).
 - [ ] La répétition est filmée ; la vidéo est rangée là où l'équipe la retrouve le jour J.
 
-### État des étapes (4 décembre)
+### État des étapes (4 décembre, version en production)
 
-| # | Base de données | Écran | Reste à faire |
-|---|---|---|---|
-| 1 | prête | prêt (inscription, Mes documents) | — |
-| 2 | prête | prêt (back-office) | — |
-| 3 | prête | prêt (recherche, badges, filtres) | — |
-| 4 | prête : total 18 200 DA, acompte 4 325 DA | fiche et demande prêtes | **paiement simulé de l'acompte (US16)** : ni fonction ni écran |
-| 5 | prête : acceptation, numéro visible après acceptation, temps réel activé | écran du client prêt (« Mes réservations », « Actualiser ») | **liste des demandes du loueur et bouton Accepter (US15)**, **mise à jour sans recharger (US17)**, lien WhatsApp |
-| 6 | prête : départ, retour, notes | — | **départ, retour et notes à l'écran (US15, US18)** |
-| 7 | prête : prix suggéré, validation, apparition dans la recherche | prêt (Publier, back-office) | — |
+| # | Base de données | Écran |
+|---|---|---|
+| 1 | prête | inscription, Mes documents |
+| 2 | prête | back-office |
+| 3 | prête : 3 voitures à Hydra, dont une « bonne affaire » | recherche, badges, filtres et tri |
+| 4 | prête : total 18 200 DA, acompte 4 325 DA, paiement simulé (référence SIM-…) | fiche, demande, paiement de test |
+| 5 | prête : la demande n'arrive chez Karim qu'après le paiement ; numéro visible après acceptation ; temps réel activé | Mes demandes (Accepter, WhatsApp), Mes réservations |
+| 6 | prête : départ, retour, une note par cible | Mes demandes (Démarrer, Clôturer), Noter la location |
+| 7 | prête : prix suggéré, validation, apparition dans la recherche | Publier, back-office |
 
-Tant qu’une ligne a un « reste à faire », la répétition filmée ne peut pas se jouer en entier : les stories en gras sont à terminer avant elle.
+Les sept étapes sont rejouées sur la base par `src/demo.sql.test.ts`. Il reste à les jouer **à l'écran, sur le lien en ligne**, une fois la base Supabase à jour, puis à filmer cette répétition.
 
 ## 6. Le jour J, dans l'ordre
 
-1. Fusionner `preprod` sur `main` (pull request relue), vérifier que Vercel a bien déployé.
+1. Vérifier que la dernière fusion sur `main` est bien déployée par Vercel.
 2. Relancer `supabase/donnees_de_test.sql` pour repartir d'un état propre.
 3. Se connecter à l'avance sur chaque appareil (Lina, Karim, Sofia, Nadir), luminosité au maximum, notifications coupées.
 4. Garder la vidéo de la répétition ouverte dans un onglet.

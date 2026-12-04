@@ -128,13 +128,20 @@ describe('US19 · répétition du scénario de démo sur la base', () => {
     reservation = r.id
   })
 
-  it.todo('4. paiement simulé de l’acompte (US16 : aucune fonction ne crée encore de paiement)')
+  it('4. Lina paie l’acompte (simulé, RG11) : Karim ne voit la demande qu’après', async () => {
+    expect(await comme(KARIM, 'select id from public.mes_demandes()')).not.toContainEqual({ id: reservation })
+    const p = await un<{ montant: number; statut: string; reference: string }>(LINA, `select * from public.payer_acompte('${reservation}')`)
+    expect(p).toMatchObject({ montant: 4325, statut: 'reussi' })
+    expect(p.reference).toMatch(/^SIM-/)
+  })
 
-  it('5. Karim voit la demande et l’accepte ; Lina voit alors son numéro (RG13)', async () => {
-    expect(await comme(LINA, `select telephone from public.contacts where user_id = '${KARIM}'`)).toEqual([])
-    expect(await comme(KARIM, `select id from public.reservations where id = '${reservation}' and statut = 'en_attente'`)).toHaveLength(1)
+  it('5. Karim voit la demande (note de Lina : « Nouveau ») et l’accepte ; Lina voit alors son numéro (RG13)', async () => {
+    expect(await comme(LINA, 'select * from public.contacts_reservations()')).toEqual([])
+    const demande = (await comme<{ id: string; client_avis: number; statut: string; net: number }>(KARIM, 'select * from public.mes_demandes()'))
+      .find((d) => d.id === reservation)
+    expect(demande).toMatchObject({ statut: 'en_attente', client_avis: 0, net: 13875 })
     await comme(KARIM, `select public.changer_statut('${reservation}', 'acceptee')`)
-    const tel = await un<{ telephone: string }>(LINA, `select telephone from public.contacts where user_id = '${KARIM}'`)
+    const tel = await un<{ telephone: string }>(LINA, 'select * from public.contacts_reservations()')
     expect(tel.telephone).toMatch(/^\+213/)
     // US17 : les changements de reservations sont diffusés en temps réel.
     expect(await comme(null, `select tablename from pg_publication_tables where pubname = 'supabase_realtime'`)).toContainEqual({ tablename: 'reservations' })
@@ -143,11 +150,12 @@ describe('US19 · répétition du scénario de démo sur la base', () => {
   it('6. départ, retour, puis chacun note l’autre (RG14)', async () => {
     await comme(KARIM, `select public.changer_statut('${reservation}', 'en_cours')`)
     await comme(KARIM, `select public.changer_statut('${reservation}', 'terminee')`)
-    await comme(LINA, `insert into public.notes (reservation_id, cible, note) values ('${reservation}', 'loueur', 5), ('${reservation}', 'vehicule', 5)`)
-    await comme(KARIM, `insert into public.notes (reservation_id, cible, note) values ('${reservation}', 'client', 5)`)
+    await comme(LINA, `select public.noter('${reservation}', 'loueur', 5, 'Très bon accueil')`)
+    await comme(LINA, `select public.noter('${reservation}', 'vehicule', 5)`)
+    await comme(KARIM, `select public.noter('${reservation}', 'client', 5)`)
     const fiche = (await un<{ f: { loueur: { avis: number } } }>(LINA, `select public.fiche_voiture('${CLIO}') f`)).f
     expect(fiche.loueur.avis).toBe(4) // 3 avis de démo + celui de Lina
-    await expect(comme(LINA, `insert into public.notes (reservation_id, cible, note) values ('${reservation}', 'loueur', 1)`)).rejects.toThrow()
+    await expect(comme(LINA, `select public.noter('${reservation}', 'loueur', 1)`)).rejects.toThrow()
   })
 
   it('7. Nadir publie : l’annonce n’apparaît dans la recherche qu’après validation par Sofia (RG05)', async () => {
