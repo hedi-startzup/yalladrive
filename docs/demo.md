@@ -38,9 +38,9 @@ Deux téléphones (ou deux fenêtres à 375 px) : Lina d'un côté, Karim de l'a
 
 | # | Qui | Action | Résultat attendu | Stories |
 |---|---|---|---|---|
-| 1 | Lina | Crée son compte avec un numéro +33, envoie permis recto, verso et pièce d'identité | Compte créé, dossier « en attente » | US04, US05 |
+| 1 | Lina | Crée son compte avec un numéro +33, ouvre « Mes documents », envoie permis recto, verso et pièce d'identité (photos du téléphone) | Compte créé ; dossier « à compléter », puis « en attente » | US04, US05 |
 | 2 | Sofia | Valide le dossier de Lina dans le back-office | Dossier de Lina « vérifié » | US06 |
-| 3 | Lina | Tape « hyd », choisit Hydra (Alger) et ses dates, filtre « Bonnes affaires » | Voitures disponibles, chacune avec son badge de marché | US09, US08, US10 |
+| 3 | Lina | Tape « hyd », choisit Hydra (Alger) et ses dates, filtre « Bonnes affaires » | 3 voitures à Hydra, chacune avec son badge de marché ; le filtre garde le Duster de Location Sahel (bonne affaire), puis Lina revient à toutes les voitures | US09, US08, US10 |
 | 4 | Lina | Ouvre la Clio de Karim, 3 jours, remise à l'aéroport, siège bébé, paie l'acompte | Total **18 200 DA**, dont **4 325 DA** d'acompte ; paiement simulé | US11, US13, US14, US16 |
 | 5 | Karim | Voit la demande arriver sans recharger, avec la note de Lina (« Nouveau »), l'accepte | Lina voit l'acceptation et le numéro de Karim, ouvre WhatsApp | US15, US17 |
 | 6 | Karim | Démarre la location, puis la clôture ; chacun note l'autre | Les notes apparaissent sur les profils | US15, US18 |
@@ -49,18 +49,33 @@ Deux téléphones (ou deux fenêtres à 375 px) : Lina d'un côté, Karim de l'a
 ## 4. Plans B
 
 - **Temps réel pas prêt (US17)** : Karim recharge sa liste de demandes, et Lina appuie sur **« Actualiser »** dans « Mes réservations ».
-- **Inscription en direct qui échoue** : utiliser le compte `lina@demo.yalladrive.test`, déjà prêt (dossier en attente).
+- **Inscription en direct qui échoue** : utiliser le compte `lina@demo.yalladrive.test`, déjà prêt. Son dossier est « à compléter » : elle envoie quand même ses trois photos, car l'admin ne peut pas valider un dossier incomplet (RG03).
 - **Réseau ou lien en panne** : passer la vidéo de la répétition.
 - **Données abîmées pendant les essais** : relancer `supabase/donnees_de_test.sql`.
 
 ## 5. Ce que vérifie US19 avant la répétition
 
-- [x] Toutes les pages s'utilisent à 375 px de large sans défilement horizontal : accueil, inscription, connexion, recherche et résultats, fiche, demande de réservation, Mes réservations, Publier, Mes annonces (vérifié le 3 décembre avec des données simulées, noms et prix longs compris).
+- [x] Toutes les pages s'utilisent à 375 px de large sans défilement horizontal : accueil, inscription, connexion, recherche et résultats (filtres et tri compris), autour de moi, fiche, demande de réservation, Mes réservations, Mes documents, back-office, Publier, Mes annonces (vérifié les 3 et 4 décembre avec des données simulées, noms et prix longs compris).
 - [x] Chaque photo a un texte alternatif. Le test `src/accessibilite.test.ts` le vérifie à chaque pull request, ainsi que l'absence de `alert`, `confirm` et `prompt`.
-- [x] Les comptes du scénario existent avec des données fictives (`supabase/donnees_de_test.sql`, US03).
+- [x] Les comptes du scénario existent avec des données fictives (`supabase/donnees_de_test.sql`, US03). Hydra compte 3 voitures, dont une « bonne affaire » pour l'étape 3.
 - [x] Retour aux résultats depuis une fiche sans tout ressaisir (la dernière recherche est reprise).
+- [x] **Répétition technique automatique** : `src/demo.sql.test.ts` rejoue les sept étapes sur la vraie base (schéma, référentiels, données de démo) à chaque pull request. Si une modification casse la démo, la CI devient rouge.
 - [ ] Le scénario est joué une fois en entier sur le lien en ligne (toute l'équipe).
 - [ ] La répétition est filmée ; la vidéo est rangée là où l'équipe la retrouve le jour J.
+
+### État des étapes (4 décembre)
+
+| # | Base de données | Écran | Reste à faire |
+|---|---|---|---|
+| 1 | prête | prêt (inscription, Mes documents) | — |
+| 2 | prête | prêt (back-office) | — |
+| 3 | prête | prêt (recherche, badges, filtres) | — |
+| 4 | prête : total 18 200 DA, acompte 4 325 DA | fiche et demande prêtes | **paiement simulé de l'acompte (US16)** : ni fonction ni écran |
+| 5 | prête : acceptation, numéro visible après acceptation, temps réel activé | écran du client prêt (« Mes réservations », « Actualiser ») | **liste des demandes du loueur et bouton Accepter (US15)**, **mise à jour sans recharger (US17)**, lien WhatsApp |
+| 6 | prête : départ, retour, notes | — | **départ, retour et notes à l'écran (US15, US18)** |
+| 7 | prête : prix suggéré, validation, apparition dans la recherche | prêt (Publier, back-office) | — |
+
+Tant qu’une ligne a un « reste à faire », la répétition filmée ne peut pas se jouer en entier : les stories en gras sont à terminer avant elle.
 
 ## 6. Le jour J, dans l'ordre
 
