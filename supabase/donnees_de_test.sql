@@ -188,7 +188,7 @@ insert into demo_voitures values
   ( 2,  2, 'Renault',    'Symbol',   2019, 'diesel',   'manuelle',    5, 'Bab Ezzouar',    3800, 25000, 'loueur',     false, null),
   ( 3,  4, 'Dacia',      'Sandero',  2020, 'essence',  'manuelle',    5, 'Kouba',          3200, 20000, 'loueur',     false, null),
   ( 4,  4, 'Volkswagen', 'Polo',     2022, 'essence',  'manuelle',    5, 'El Biar',        5200, 35000, 'partenaire', false, null),
-  ( 5,  5, 'Dacia',      'Duster',   2022, 'diesel',   'manuelle',    5, 'Cheraga',        6500, 40000, 'loueur',     true,  'Agence ouverte 7 j/7.'),
+  ( 5,  5, 'Dacia',      'Duster',   2022, 'diesel',   'manuelle',    5, 'Hydra',          6500, 40000, 'loueur',     true,  'Agence ouverte 7 j/7.'),
   ( 6,  5, 'Hyundai',    'Tucson',   2023, 'diesel',   'automatique', 5, 'Dely Ibrahim',   9500, 60000, 'loueur',     true,  'Agence ouverte 7 j/7.'),
   ( 7,  5, 'Hyundai',    'Accent',   2021, 'essence',  'manuelle',    5, 'Ben Aknoun',     4800, 30000, 'loueur',     true,  null),
   ( 8,  5, 'Renault',    'Kangoo',   2019, 'diesel',   'manuelle',    5, 'Cheraga',        5000, 30000, 'loueur',     false, null),
