@@ -3,6 +3,7 @@ import type { Session } from '@supabase/supabase-js'
 import { Bouton, MessageErreur } from '../composants/Formulaire.tsx'
 import { deconnecter, messageErreur } from '../lib/compte.ts'
 import { estAdmin } from '../backoffice/backoffice.ts'
+import { useDemandesEnAttente } from '../demandes/useDemandesEnAttente.ts'
 import { textes } from '../textes.ts'
 
 interface Props {
@@ -19,6 +20,7 @@ export default function AccueilConnecte({ session, apresDeconnexion }: Props) {
   const [envoi, setEnvoi] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
   const [admin, setAdmin] = useState(false)
+  const enAttente = useDemandesEnAttente(meta.est_loueur === true) // US17
 
   // US06 : le rôle admin vit dans la base (profiles.est_admin), pas dans la session.
   useEffect(() => {
@@ -82,6 +84,18 @@ export default function AccueilConnecte({ session, apresDeconnexion }: Props) {
       )}
       {meta.est_loueur && (
         <>
+          <a
+            href="#mes-demandes"
+            aria-label={enAttente > 0 ? `${textes.mesDemandes.titre}, ${enAttente} ${textes.mesDemandes.enAttente}` : undefined}
+            className="inline-flex items-center justify-center min-h-11 px-6 rounded-lg border border-vert text-vert font-semibold"
+          >
+            {textes.mesDemandes.titre}
+            {enAttente > 0 && (
+              <span className="ml-2 grid min-w-6 place-items-center rounded-full bg-rouge px-2 text-sm text-blanc">
+                {enAttente}
+              </span>
+            )}
+          </a>
           <a
             href="#publier"
             className="inline-flex items-center justify-center min-h-11 px-6 rounded-lg border border-vert text-vert font-semibold"

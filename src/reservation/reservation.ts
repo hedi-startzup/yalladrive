@@ -57,7 +57,12 @@ export interface MaReservation {
   total: number | null
   acompte: number | null
   created_at: string
+  paiement: StatutPaiement | null // US16 : null tant que l'acompte par carte n'est pas payé
+  net: number | null // reste payé au loueur à la remise des clés (quote())
 }
+
+/** RG11 : paiement simulé de l'acompte (table paiements). */
+export type StatutPaiement = 'reussi' | 'rembourse'
 
 /** base_absente : fonction pas encore dans Supabase ; refus : la base a dit non (message à afficher). */
 export class ErreurReservation extends Error {
@@ -73,7 +78,7 @@ interface ErreurSupabase {
   message?: string
 }
 
-function echec(quoi: string, e: ErreurSupabase): ErreurReservation {
+export function echec(quoi: string, e: ErreurSupabase): ErreurReservation {
   const code = e.code ?? ''
   if (['PGRST202', 'PGRST205', '42883', '42P01'].includes(code)) return new ErreurReservation('base_absente')
   if (code === '23P01') return new ErreurReservation('deja_reservee')
@@ -148,4 +153,27 @@ export async function mesReservations(client: SupabaseClient = supabase()): Prom
   const { data, error } = await client.rpc('mes_reservations')
   if (error) throw echec('Lecture des réservations', error)
   return (data ?? []) as MaReservation[]
+}
+
+// US16 · Paiement simulé de l'acompte (supabase/schema.sql, section 17).
+// Aucun argent n'est débité et aucune donnée de carte n'est demandée.
+
+export function lienPaiement(reservationId: string): string {
+  return `#paiement/${reservationId}`
+}
+
+export function lireAncrePaiement(ancre: string): string | null {
+  const m = /^#paiement\/([0-9a-f-]{36})$/i.exec(ancre)
+  return m ? m[1] : null
+}
+
+/** Une réservation du client connecté, ou null si elle n'est pas à lui. */
+export async function maReservation(id: string, client: SupabaseClient = supabase()): Promise<MaReservation | null> {
+  return (await mesReservations(client)).find((r) => r.id === id) ?? null
+}
+
+/** Enregistre un paiement réussi (simulation) ; la base refuse un second paiement. */
+export async function payerAcompte(reservationId: string, client: SupabaseClient = supabase()): Promise<void> {
+  const { error } = await client.rpc('payer_acompte', { p_reservation_id: reservationId })
+  if (error) throw echec('Paiement de l’acompte', error)
 }

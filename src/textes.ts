@@ -356,7 +356,73 @@ export const textes = {
     "total": "Total : {montant} DA",
     "carte": "Carte",
     "especes": "Espèces",
-    "aeroport": "Remise à l’aéroport"
+    "aeroport": "Remise à l’aéroport",
+    "message": "Bonjour {nom}, j’ai réservé votre {voiture} du {depart} au {retour} sur YallaDrive.",
+    "paiements": {
+      "aPayer": "Acompte à payer : la demande n’est pas encore envoyée au loueur.",
+      "reussi": "Acompte payé (simulation) : {montant} DA",
+      "rembourse": "Acompte remboursé (simulation) : {montant} DA"
+    },
+    "payer": "Payer l’acompte"
+  },
+
+  // US16 · Simuler le paiement de l'acompte (exercice : aucun argent n'est débité)
+  "paiement": {
+    "titre": "Paiement de test",
+    "bandeau": "Simulation : aucun argent n’est débité",
+    "explication": "Exercice de formation : aucune carte n’est demandée. Le bouton Payer enregistre un paiement réussi.",
+    "chargement": "Chargement de votre demande…",
+    "connexion": "Connectez-vous pour payer l’acompte.",
+    "introuvable": "Cette demande est introuvable.",
+    "erreur": "La demande n’a pas pu être chargée. Vérifiez votre connexion et réessayez.",
+    "baseAbsente": "Le paiement sera disponible dès que la base de données sera à jour.",
+    "reessayer": "Réessayer",
+    "voiture": "{voiture} · {loueur}",
+    "periode": "Du {depart} au {retour}",
+    "acompte": "Acompte à payer",
+    "total": "Total de la location : {montant} DA",
+    "reste": "Le reste ({montant} DA) est payé au loueur à la remise des clés.",
+    "envoi": "Votre demande sera envoyée à {loueur} dès le paiement de l’acompte.",
+    "payer": "Payer {montant} DA",
+    "paiementEnCours": "Paiement…",
+    "echec": "Le paiement n’a pas abouti. Réessayez.",
+    "reussi": "Paiement réussi (simulation). Votre demande est envoyée à {loueur}.",
+    "dejaPaye": "L’acompte de cette demande est déjà payé : la demande est chez {loueur}.",
+    "rembourse": "Le loueur a refusé la demande : l’acompte est remboursé (simulation).",
+    "especes": "Cette demande est payée en espèces : tout est payé au loueur à la remise des clés.",
+    "plusEnAttente": "Cette demande n’attend plus de paiement.",
+    "versReservations": "Voir mes réservations"
+  },
+  "notation": {
+    "titre": "Noter la location",
+    "lien": "Noter",
+    "intro": "{voiture} · du {depart} au {retour}. Votre note aide les prochains.",
+    "chargement": "Chargement…",
+    "connexion": "Connectez-vous pour donner votre note.",
+    "introuvable": "Cette location est introuvable.",
+    "pasTerminee": "Vous pourrez noter une fois la location terminée.",
+    "erreur": "La location n’a pas pu être chargée. Vérifiez votre connexion et réessayez.",
+    "baseAbsente": "Les notes seront disponibles dès que la base de données sera à jour.",
+    "reessayer": "Réessayer",
+    "cibles": {
+      "loueur": "Le loueur : {nom}",
+      "vehicule": "La voiture : {nom}",
+      "client": "Le client : {nom}"
+    },
+    "etoiles": "Note",
+    "etoile": {
+      "un": "1 étoile",
+      "plusieurs": "{n} étoiles"
+    },
+    "commentaire": "Commentaire (facultatif)",
+    "aideCommentaire": "{n} / 300 caractères",
+    "choisir": "Choisissez de 1 à 5 étoiles.",
+    "envoyer": "Envoyer la note",
+    "envoi": "Envoi…",
+    "echec": "La note n’a pas pu être envoyée. Réessayez.",
+    "donnee": "Votre note : {n} / 5",
+    "merci": "Merci, votre note est enregistrée.",
+    "retour": "Retour"
   },
   "backOffice": {
     "titre": "Back-office",
@@ -481,5 +547,56 @@ export const textes = {
     },
     "aFournir": "À fournir : {liste}.",
     "reserver": "Trouver une voiture"
+  },
+
+  // US15 · Gérer les demandes côté loueur
+  "mesDemandes": {
+    "titre": "Mes demandes",
+    "enAttente": "en attente",
+    "chargement": "Chargement de vos demandes…",
+    "vide": "Vous n’avez encore reçu aucune demande.",
+    "erreur": "Vos demandes n’ont pas pu être chargées. Réessayez.",
+    "baseAbsente": "Vos demandes s’afficheront dès que la base de données sera à jour.",
+    "connexion": "Connectez-vous pour voir vos demandes.",
+    "net": "Net pour vous : {montant} DA",
+    "enCours": "Un instant…",
+    "annuler": "Annuler",
+    "datesPrises": "Vous avez déjà accepté une autre demande pour cette voiture sur ces dates.",
+    "dejaChangee": "Cette demande a déjà changé. Appuyez sur « Actualiser ».",
+    "actionErreur": "L’action n’a pas pu être enregistrée. Réessayez.",
+    "message": "Bonjour {nom}, je vous écris pour votre location {voiture} du {depart} au {retour} sur YallaDrive.",
+    "actions": {
+      "acceptee": {
+        "bouton": "Accepter",
+        "question": "Accepter cette demande ? Le client verra votre téléphone et vous verrez le sien.",
+        "confirmer": "Oui, accepter",
+        "fait": "Demande acceptée."
+      },
+      "refusee": {
+        "bouton": "Refuser",
+        "question": "Refuser cette demande ? Ce choix est définitif.",
+        "confirmer": "Oui, refuser",
+        "fait": "Demande refusée."
+      },
+      "en_cours": {
+        "bouton": "Démarrer la location",
+        "question": "Avez-vous remis les clés au client ?",
+        "confirmer": "Oui, clés remises",
+        "fait": "Location démarrée."
+      },
+      "terminee": {
+        "bouton": "Clôturer la location",
+        "question": "Le client a-t-il rendu la voiture ?",
+        "confirmer": "Oui, voiture rendue",
+        "fait": "Location terminée."
+      }
+    }
+  },
+
+  // US15 · Téléphone de l’autre partie (RG13)
+  "contact": {
+    "appeler": "Appeler {nom}",
+    "whatsapp": "Écrire sur WhatsApp",
+    "indisponible": "Le téléphone n’a pas pu être affiché. Réessayez plus tard."
   }
 } as const

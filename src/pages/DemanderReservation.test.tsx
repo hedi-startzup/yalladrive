@@ -4,6 +4,7 @@ import MesReservations from './MesReservations.tsx'
 import type { Fiche } from '../fiche/fiche.ts'
 import { aujourdHui } from '../recherche/recherche.ts'
 import type { Devis, MaReservation } from '../reservation/reservation.ts'
+import { fauxDirect } from '../test/fauxSupabase.ts'
 import { textes } from '../textes.ts'
 
 const t = textes.reservation
@@ -18,8 +19,10 @@ const etat = {
 }
 const rpc = vi.fn(async (nom: string) => etat.rpc[nom] ?? { data: null, error: { code: 'PGRST202' } })
 const insert = vi.fn(() => ({ select: () => ({ single: async () => etat.insertion }) }))
+const direct = fauxDirect()
 vi.mock('../lib/supabase.ts', () => ({
   supabase: () => ({
+    ...direct,
     rpc,
     auth: {
       getSession: async () => ({ data: { session: etat.session }, error: null }),
@@ -88,7 +91,8 @@ describe('US14 · Demander une réservation', () => {
     expect(recap).toHaveTextContent(/À payer au loueur à la remise des clés\s*13\s875 DA/)
 
     fireEvent.click(envoyer())
-    await waitFor(() => expect(window.location.hash).toBe('#mes-reservations'))
+    // US16 : en mode carte, la demande ne part chez le loueur qu'après le paiement de l'acompte.
+    await waitFor(() => expect(window.location.hash).toBe('#paiement/r-1'))
     // L'interface n'envoie que les choix : aucun montant.
     expect(insert).toHaveBeenCalledWith({
       vehicule_id: id, depart: dates.depart, retour: dates.retour, remise: 'aeroport', equipements: ['siege_bebe'], mode_paiement: 'carte',
@@ -103,6 +107,8 @@ describe('US14 · Demander une réservation', () => {
     expect(recap).not.toHaveTextContent('Acompte')
     fireEvent.click(envoyer())
     await waitFor(() => expect(insert).toHaveBeenCalledWith(expect.objectContaining({ mode_paiement: 'especes' })))
+    // Rien à payer en ligne : la demande part tout de suite.
+    await waitFor(() => expect(window.location.hash).toBe('#mes-reservations'))
   })
 
   it('RG11 : pas d’espèces si le loueur ne les accepte pas ; pas d’aéroport s’il ne le propose pas', async () => {
@@ -168,7 +174,7 @@ describe('US14 · Mes réservations', () => {
     id: 'r-1', vehicule_id: id, marque: 'Renault', modele: 'Clio', annee: 2021, photo: '/demo/citadine.svg',
     ville: 'Hydra', wilaya_nom: 'Alger', loueur_nom: 'Karim', depart: '2026-12-10', retour: '2026-12-13', jours: 3,
     remise: 'aeroport', equipements: ['siege_bebe'], mode_paiement: 'carte', statut: 'en_attente', total: null, acompte: null,
-    created_at: '2026-12-03T10:00:00Z',
+    created_at: '2026-12-03T10:00:00Z', paiement: null, net: null,
   }
 
   it('montre la demande envoyée avec le statut « En attente »', async () => {
@@ -195,6 +201,27 @@ describe('US14 · Mes réservations', () => {
     etat.rpc.mes_reservations = { data: [{ ...demande, statut: 'acceptee' }], error: null }
     fireEvent.click(screen.getByRole('button', { name: textes.mesReservations.actualiser }))
     expect(await screen.findByText('Acceptée')).toBeInTheDocument()
+  })
+
+  it('US16 : acompte non payé → lien « Payer l’acompte » ; payé ou remboursé → montant (simulation)', async () => {
+    const m = textes.mesReservations
+    etat.rpc.mes_reservations = {
+      data: [
+        { ...demande, id: 'a', acompte: 4325 },
+        { ...demande, id: 'b', acompte: 4325, paiement: 'reussi' },
+        { ...demande, id: 'c', acompte: 4325, paiement: 'rembourse', statut: 'refusee' },
+        { ...demande, id: 'd', mode_paiement: 'especes', acompte: 0 },
+      ],
+      error: null,
+    }
+    render(<MesReservations />)
+    const [aPayer, paye, rembourse, especes] = await screen.findAllByRole('listitem')
+    expect(aPayer).toHaveTextContent(m.paiements.aPayer)
+    expect(within(aPayer).getByRole('link', { name: m.payer })).toHaveAttribute('href', '#paiement/a')
+    expect(paye).toHaveTextContent(/Acompte payé \(simulation\) : 4\s325 DA/)
+    expect(rembourse).toHaveTextContent(/Acompte remboursé \(simulation\) : 4\s325 DA/)
+    expect(especes).not.toHaveTextContent('Acompte')
+    expect(within(especes).queryByRole('link')).not.toBeInTheDocument()
   })
 
   it('dit quand il n’y a encore aucune réservation', async () => {
