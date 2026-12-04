@@ -54,7 +54,7 @@ export default function MesReservations() {
     contenu = (
       <div className="flex flex-col gap-3">
         <p>{t.connexion}</p>
-        <a href="#" className="inline-flex min-h-11 items-center justify-center rounded-lg bg-vert px-6 font-semibold text-blanc">
+        <a href="#" className="btn-plein">
           {textes.reservation.seConnecter}
         </a>
       </div>
@@ -74,8 +74,8 @@ export default function MesReservations() {
   } else if (etat.genre === 'donnees' && etat.liste.length === 0) {
     contenu = (
       <div className="flex flex-col gap-3">
-        <p role="status" className="rounded-lg border border-vert-fonce/20 px-3 py-4">{t.vide}</p>
-        <a href="#catalogue" className="inline-flex min-h-11 items-center justify-center rounded-lg bg-vert px-6 font-semibold text-blanc">
+        <p role="status" className="rounded-2xl border border-vert-fonce/10 bg-blanc px-4 py-5">{t.vide}</p>
+        <a href="#catalogue" className="btn-plein">
           {t.chercher}
         </a>
       </div>
@@ -85,7 +85,7 @@ export default function MesReservations() {
     contenu = (
       <ul className="flex flex-col gap-3">
         {etat.liste.map((r) => (
-          <li key={r.id} className="flex gap-3 rounded-xl border border-vert-fonce/15 p-3">
+          <li key={r.id} className="flex gap-3 rounded-2xl border border-vert-fonce/10 bg-blanc p-3">
             <div className="size-20 shrink-0 overflow-hidden rounded-md bg-menthe/20">
               {r.photo && <img src={urlPhoto(r.photo)} alt={`${r.marque} ${r.modele} ${r.annee}`} loading="lazy" className="size-full object-cover" />}
             </div>
@@ -116,7 +116,7 @@ export default function MesReservations() {
               )}
               {/* US18 · RG14 : noter le loueur et la voiture après la location. */}
               {r.statut === 'terminee' && (
-                <a href={lienNotation(r.id)} className="inline-flex min-h-11 items-center justify-center self-start rounded-lg border border-vert px-4 font-semibold text-vert">
+                <a href={lienNotation(r.id)} className="inline-flex min-h-11 items-center justify-center self-start rounded-full border border-vert px-4 font-semibold text-vert">
                   {textes.notation.lien}
                 </a>
               )}
@@ -129,14 +129,14 @@ export default function MesReservations() {
 
   return (
     <div className="min-h-dvh flex flex-col">
-      <header className="px-5 py-4 bg-vert text-blanc">
-        <a href="#" aria-label={textes.publier.retourAccueil} className="inline-flex min-h-11 items-center font-titre text-xl font-semibold">
+      <header className="entete">
+        <a href="#" aria-label={textes.publier.retourAccueil} className="logo">
           {textes.nom}
         </a>
       </header>
       <main className="flex-1 px-5 py-6 max-w-xl w-full mx-auto flex flex-col gap-6">
         <div className="flex items-center justify-between gap-3">
-          <h1 className="font-titre text-3xl font-semibold">{t.titre}</h1>
+          <h1 className="font-titre text-4xl font-extrabold">{t.titre}</h1>
           {/* US19 : repli si le temps réel (US17) n'est pas prêt pour la démo. */}
           {etat.genre === 'donnees' && (
             <Bouton variante="lien" onClick={relire}>{t.actualiser}</Bouton>
@@ -159,7 +159,7 @@ function Paiement({ r }: { r: MaReservation }) {
   return (
     <div className="flex flex-col gap-2">
       <p className="text-sm font-semibold text-rouge">{t.paiements.aPayer}</p>
-      <a href={lienPaiement(r.id)} className="inline-flex min-h-11 items-center justify-center self-start rounded-lg bg-vert px-4 font-semibold text-blanc">
+      <a href={lienPaiement(r.id)} className="btn-plein self-start">
         {t.payer}
       </a>
     </div>

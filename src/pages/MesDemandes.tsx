@@ -73,7 +73,7 @@ export default function MesDemandes() {
     contenu = (
       <div className="flex flex-col gap-3">
         <p>{t.connexion}</p>
-        <a href="#" className="inline-flex min-h-11 items-center justify-center rounded-lg bg-vert px-6 font-semibold text-blanc">
+        <a href="#" className="btn-plein">
           {textes.reservation.seConnecter}
         </a>
       </div>
@@ -91,7 +91,7 @@ export default function MesDemandes() {
       </div>
     )
   } else if (etat.genre === 'donnees' && etat.liste.length === 0) {
-    contenu = <p role="status" className="rounded-lg border border-vert-fonce/20 px-3 py-4">{t.vide}</p>
+    contenu = <p role="status" className="rounded-2xl border border-vert-fonce/10 bg-blanc px-4 py-5">{t.vide}</p>
   } else if (etat.genre === 'donnees') {
     const { liste, contacts } = etat
     contenu = (
@@ -106,14 +106,14 @@ export default function MesDemandes() {
 
   return (
     <div className="min-h-dvh flex flex-col">
-      <header className="px-5 py-4 bg-vert text-blanc">
-        <a href="#" aria-label={textes.publier.retourAccueil} className="inline-flex min-h-11 items-center font-titre text-xl font-semibold">
+      <header className="entete">
+        <a href="#" aria-label={textes.publier.retourAccueil} className="logo">
           {textes.nom}
         </a>
       </header>
       <main className="flex-1 px-5 py-6 max-w-xl w-full mx-auto flex flex-col gap-6">
         <div className="flex items-center justify-between gap-3">
-          <h1 className="font-titre text-3xl font-semibold">{t.titre}</h1>
+          <h1 className="font-titre text-4xl font-extrabold">{t.titre}</h1>
           {connecte && etat.genre === 'donnees' && (
             <Bouton variante="lien" onClick={() => {
               setInformation(null)
@@ -155,7 +155,7 @@ function Carte({ demande: d, telephone, agir }: { demande: Demande; telephone: s
   }
 
   return (
-    <li className="flex flex-col gap-3 rounded-xl border border-vert-fonce/15 p-3">
+    <li className="flex flex-col gap-3 rounded-2xl border border-vert-fonce/10 bg-blanc p-3">
       <div className="flex gap-3">
         <div className="size-20 shrink-0 overflow-hidden rounded-md bg-menthe/20">
           {d.photo && <img src={urlPhoto(d.photo)} alt={`${voiture} ${d.annee}`} loading="lazy" className="size-full object-cover" />}
@@ -195,7 +195,7 @@ function Carte({ demande: d, telephone, agir }: { demande: Demande; telephone: s
               type="button"
               disabled={envoi}
               onClick={() => confirmer(choix)}
-              className={`min-h-11 rounded-lg px-4 font-semibold text-blanc disabled:opacity-60 ${choix === 'refusee' ? 'bg-rouge' : 'bg-vert'}`}
+              className={`min-h-11 rounded-full px-4 font-semibold text-blanc disabled:opacity-60 ${choix === 'refusee' ? 'bg-rouge' : 'bg-vert'}`}
             >
               {envoi ? t.enCours : t.actions[choix].confirmer}
             </button>
@@ -213,7 +213,7 @@ function Carte({ demande: d, telephone, agir }: { demande: Demande; telephone: s
                   setErreur(null)
                   setChoix(a)
                 }}
-                className={`min-h-11 rounded-lg px-4 font-semibold ${a === 'refusee' ? 'border border-rouge text-rouge' : 'bg-vert text-blanc'}`}
+                className={`min-h-11 rounded-full px-4 font-semibold ${a === 'refusee' ? 'border border-rouge text-rouge' : 'bg-vert text-blanc'}`}
               >
                 {t.actions[a].bouton}
               </button>

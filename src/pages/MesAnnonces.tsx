@@ -74,16 +74,16 @@ export default function MesAnnonces() {
 
   return (
     <div className="min-h-dvh flex flex-col">
-      <header className="px-5 py-4 bg-vert text-blanc">
-        <a href="#" aria-label={textes.publier.retourAccueil} className="inline-flex min-h-11 items-center font-titre text-xl font-semibold">
+      <header className="entete">
+        <a href="#" aria-label={textes.publier.retourAccueil} className="logo">
           {textes.nom}
         </a>
       </header>
 
       <main className="flex-1 px-5 py-6 max-w-xl w-full mx-auto">
         <div className="flex items-center justify-between gap-3">
-          <h1 className="font-titre text-2xl font-semibold text-vert-fonce">{t.titre}</h1>
-          <a href="#publier" className="inline-flex min-h-11 items-center rounded-lg bg-vert px-4 text-sm font-semibold text-blanc">
+          <h1 className="font-titre text-2xl font-bold text-vert-fonce">{t.titre}</h1>
+          <a href="#publier" className="inline-flex min-h-11 items-center rounded-full bg-vert px-4 text-sm font-semibold text-blanc">
             {t.nouvelle}
           </a>
         </div>
@@ -98,7 +98,7 @@ export default function MesAnnonces() {
           {etat.genre === 'erreur' && (
             <div role="alert" className="rounded-lg border border-rouge px-3 py-3 text-rouge">
               <p>{t.erreur}</p>
-              <button type="button" onClick={recharger} className="mt-2 min-h-11 rounded-lg border border-rouge px-4 font-semibold">
+              <button type="button" onClick={recharger} className="mt-2 min-h-11 rounded-full border border-rouge px-4 font-semibold">
                 {t.reessayer}
               </button>
             </div>

@@ -1,6 +1,8 @@
 // Tous les libellés de l'interface, en français. Rien en dur dans les composants.
 export const textes = {
   "nom": "YallaDrive",
+  "surtitre": "Location de voitures · Algérie",
+  "accroche": "Prenez la route.",
   "promesse": "Louez une voiture partout en Algérie, auprès de loueurs vérifiés, au juste prix.",
   "etapes": [
     "Choisissez le lieu et les dates",

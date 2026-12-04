@@ -1,15 +1,22 @@
-/* Thème YallaDrive : la seule source des couleurs et des polices (US01).
-   Tailwind en fait des classes : bg-vert, text-vert-fonce, font-titre, font-texte… */
-@import '@fontsource/space-grotesk/600.css';
-@import '@fontsource/inter/400.css';
-@import '@fontsource/inter/600.css';
+/* Thème YallaDrive : la seule source des couleurs et des polices (US01, US19).
+   Tailwind en fait des classes : bg-vert, text-vert-fonce, bg-sable, font-titre, font-texte…
+   Titres : Bricolage Grotesque, grotesque expressive et serrée, dans l'esprit des
+   sites de location récents. Texte : Plus Jakarta Sans, ronde et très lisible sur mobile. */
+@import '@fontsource/bricolage-grotesque/600.css';
+@import '@fontsource/bricolage-grotesque/700.css';
+@import '@fontsource/bricolage-grotesque/800.css';
+@import '@fontsource/plus-jakarta-sans/400.css';
+@import '@fontsource/plus-jakarta-sans/500.css';
+@import '@fontsource/plus-jakarta-sans/600.css';
+@import '@fontsource/plus-jakarta-sans/700.css';
 
 @theme {
   --color-vert: #006233;
-  --color-vert-fonce: #003D20;
+  --color-vert-fonce: #062A1A;
   --color-menthe: #8EE3B5;
   --color-rouge: #D21034;
   --color-blanc: #FFFFFF;
-  --font-titre: 'Space Grotesk', system-ui, sans-serif;
-  --font-texte: 'Inter', system-ui, sans-serif;
+  --color-sable: #F5F3EC;
+  --font-titre: 'Bricolage Grotesque', system-ui, sans-serif;
+  --font-texte: 'Plus Jakarta Sans', system-ui, sans-serif;
 }

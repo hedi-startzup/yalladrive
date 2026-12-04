@@ -50,13 +50,13 @@ export default function PaiementAcompte({ id }: { id: string }) {
     contenu = (
       <div className="flex flex-col gap-3">
         <p>{t.connexion}</p>
-        <a href="#" className="inline-flex min-h-11 items-center justify-center rounded-lg bg-vert px-6 font-semibold text-blanc">
+        <a href="#" className="btn-plein">
           {textes.reservation.seConnecter}
         </a>
       </div>
     )
   } else if (etat.genre === 'introuvable') {
-    contenu = <p role="status" className="rounded-lg border border-vert-fonce/20 px-3 py-4">{t.introuvable}</p>
+    contenu = <p role="status" className="rounded-2xl border border-vert-fonce/10 bg-blanc px-4 py-5">{t.introuvable}</p>
   } else if (etat.genre === 'base_absente') {
     contenu = <p role="status" className="rounded-lg bg-menthe/40 px-3 py-2">{t.baseAbsente}</p>
   } else if (etat.genre === 'erreur') {
@@ -75,8 +75,8 @@ export default function PaiementAcompte({ id }: { id: string }) {
 
   return (
     <div className="min-h-dvh flex flex-col">
-      <header className="px-5 py-4 bg-vert text-blanc">
-        <a href="#" aria-label={textes.publier.retourAccueil} className="inline-flex min-h-11 items-center font-titre text-xl font-semibold">
+      <header className="entete">
+        <a href="#" aria-label={textes.publier.retourAccueil} className="logo">
           {textes.nom}
         </a>
       </header>
@@ -85,7 +85,7 @@ export default function PaiementAcompte({ id }: { id: string }) {
         {t.bandeau}
       </p>
       <main className="flex-1 px-5 py-6 max-w-xl w-full mx-auto flex flex-col gap-6">
-        <h1 className="font-titre text-3xl font-semibold">{t.titre}</h1>
+        <h1 className="font-titre text-4xl font-extrabold">{t.titre}</h1>
         {contenu}
       </main>
       <footer className="px-5 py-4 text-sm text-vert-fonce/70">{textes.pied}</footer>
@@ -114,7 +114,7 @@ function Paiement({ reservation: r }: { reservation: MaReservation }) {
   }
 
   const resume = (
-    <div className="flex flex-col gap-1 rounded-xl border border-vert-fonce/15 p-4">
+    <div className="flex flex-col gap-1 rounded-2xl border border-vert-fonce/10 bg-blanc p-4">
       <p className="font-semibold">
         {t.voiture.replace('{voiture}', `${r.marque} ${r.modele}`).replace('{loueur}', r.loueur_nom)}
       </p>
@@ -123,7 +123,7 @@ function Paiement({ reservation: r }: { reservation: MaReservation }) {
     </div>
   )
   const versReservations = (
-    <a href="#mes-reservations" className="inline-flex min-h-11 items-center justify-center rounded-lg bg-vert px-6 font-semibold text-blanc">
+    <a href="#mes-reservations" className="btn-plein">
       {t.versReservations}
     </a>
   )
@@ -145,7 +145,7 @@ function Paiement({ reservation: r }: { reservation: MaReservation }) {
     <>
       {resume}
       <section aria-labelledby="paiement-acompte" className="flex flex-col gap-3 rounded-xl border-2 border-vert p-4">
-        <h2 id="paiement-acompte" className="font-titre text-xl font-semibold">{t.acompte}</h2>
+        <h2 id="paiement-acompte" className="font-titre text-xl font-bold">{t.acompte}</h2>
         <p className="text-3xl font-semibold">{montant(r.acompte)} DA</p>
         {r.net !== null && <p className="text-sm">{t.reste.replace('{montant}', montant(r.net))}</p>}
         <p className="text-sm">{t.envoi.replace('{loueur}', r.loueur_nom)}</p>

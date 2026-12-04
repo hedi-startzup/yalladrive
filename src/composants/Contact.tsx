@@ -15,7 +15,7 @@ export default function Contact({ nom, telephone, message }: { nom: string; tele
         href={lienWhatsApp(telephone, message)}
         target="_blank"
         rel="noreferrer"
-        className="inline-flex min-h-11 items-center rounded-lg border border-vert px-4 font-semibold text-vert"
+        className="inline-flex min-h-11 items-center rounded-full border border-vert px-4 font-semibold text-vert"
       >
         {t.whatsapp}
       </a>

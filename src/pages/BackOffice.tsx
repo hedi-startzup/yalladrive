@@ -82,7 +82,7 @@ export default function BackOffice() {
     contenu = (
       <div className="flex flex-col gap-3">
         <p>{t.connexion}</p>
-        <a href="#" className="inline-flex min-h-11 items-center justify-center rounded-lg bg-vert px-6 font-semibold text-blanc">
+        <a href="#" className="btn-plein">
           {t.seConnecter}
         </a>
       </div>
@@ -162,7 +162,7 @@ export default function BackOffice() {
         </Section>
 
         <section className="flex flex-col gap-3" aria-labelledby="journal">
-          <h2 id="journal" className="font-titre text-xl font-semibold">{t.journal}</h2>
+          <h2 id="journal" className="font-titre text-xl font-bold">{t.journal}</h2>
           {donnees.journal.length === 0 ? (
             <p className="text-sm text-vert-fonce/70">{t.aucuneDecision}</p>
           ) : (
@@ -187,14 +187,14 @@ export default function BackOffice() {
 
   return (
     <div className="min-h-dvh flex flex-col">
-      <header className="px-5 py-4 bg-vert text-blanc">
-        <a href="#" aria-label={textes.publier.retourAccueil} className="inline-flex min-h-11 items-center font-titre text-xl font-semibold">
+      <header className="entete">
+        <a href="#" aria-label={textes.publier.retourAccueil} className="logo">
           {textes.nom}
         </a>
       </header>
       <main className="flex-1 px-5 py-6 max-w-2xl w-full mx-auto flex flex-col gap-6">
         <div className="flex items-center justify-between gap-3">
-          <h1 className="font-titre text-3xl font-semibold">{t.titre}</h1>
+          <h1 className="font-titre text-4xl font-extrabold">{t.titre}</h1>
           {etat.genre === 'donnees' && <Bouton variante="lien" onClick={recharger}>{t.actualiser}</Bouton>}
         </div>
         {information && etat.genre === 'donnees' && (
@@ -211,7 +211,7 @@ function Section({ titre, nombre, vide, children }: { titre: string; nombre: num
   const id = `section-${titre.replace(/\W+/g, '-')}`
   return (
     <section className="flex flex-col gap-3" aria-labelledby={id}>
-      <h2 id={id} className="font-titre text-xl font-semibold">
+      <h2 id={id} className="font-titre text-xl font-bold">
         {titre} <span className="text-vert-fonce/60">({nombre})</span>
       </h2>
       {nombre === 0 ? <p className="text-sm text-vert-fonce/70">{vide}</p> : <ul className="flex flex-col gap-3">{children}</ul>}
@@ -240,7 +240,7 @@ function Carte({ titre, decision, children }: { titre: string; decision: (d: 'va
   }
 
   return (
-    <li className="flex flex-col gap-2 rounded-xl border border-vert-fonce/15 p-3">
+    <li className="flex flex-col gap-2 rounded-2xl border border-vert-fonce/10 bg-blanc p-3">
       <h3 className="font-semibold break-words">{titre}</h3>
       {children}
       {erreur && <MessageErreur>{erreur}</MessageErreur>}
@@ -252,7 +252,7 @@ function Carte({ titre, decision, children }: { titre: string; decision: (d: 'va
               type="button"
               disabled={envoi}
               onClick={() => envoyer('refuse')}
-              className="min-h-11 rounded-lg bg-rouge px-4 font-semibold text-blanc disabled:opacity-60"
+              className="min-h-11 rounded-full bg-rouge px-4 font-semibold text-blanc disabled:opacity-60"
             >
               {envoi ? t.enCours : t.confirmerRefus}
             </button>
@@ -266,7 +266,7 @@ function Carte({ titre, decision, children }: { titre: string; decision: (d: 'va
             type="button"
             disabled={envoi}
             onClick={() => setConfirmer(true)}
-            className="min-h-11 rounded-lg border border-rouge px-4 font-semibold text-rouge disabled:opacity-60"
+            className="min-h-11 rounded-full border border-rouge px-4 font-semibold text-rouge disabled:opacity-60"
           >
             {t.refuser}
           </button>
@@ -287,7 +287,7 @@ function Documents({ documents, adresses }: { documents: Document[]; adresses: R
           return (
             <li key={d.chemin}>
               {adresse ? (
-                <a href={adresse} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center rounded-lg border border-vert px-3 text-sm text-vert underline-offset-2 hover:underline">
+                <a href={adresse} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center rounded-full border border-vert px-3 text-sm text-vert underline-offset-2 hover:underline">
                   {typeDocument(d.type)}
                 </a>
               ) : (

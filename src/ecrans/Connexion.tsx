@@ -32,7 +32,7 @@ export default function Connexion({ versInscription, information }: Props) {
 
   return (
     <section className="flex flex-col gap-5">
-      <h1 className="font-titre text-3xl font-semibold">{t.titreConnexion}</h1>
+      <h1 className="font-titre text-4xl font-extrabold">{t.titreConnexion}</h1>
       {information && <p className="rounded-lg bg-menthe/40 px-3 py-2">{information}</p>}
       <form className="flex flex-col gap-4" onSubmit={soumettre} noValidate>
         <Champ
