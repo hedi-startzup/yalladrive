@@ -1,11 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Bouton, MessageErreur } from '../composants/Formulaire.tsx'
 import Contact from '../composants/Contact.tsx'
 import { afficherDate, couleurStatut, nbJours } from '../demandes/affichage.ts'
 import { contactsReservations, telephoneVisible, type Contacts } from '../demandes/demandes.ts'
+import { useEnDirect } from '../demandes/enDirect.ts'
 import { useSession } from '../lib/useSession.ts'
 import { urlPhoto } from '../recherche/recherche.ts'
 import { ErreurReservation, lienPaiement, mesReservations, type MaReservation } from '../reservation/reservation.ts'
+import { lienNotation } from '../notes/notes.ts'
 import { textes } from '../textes.ts'
 
 const t = textes.mesReservations
@@ -21,7 +23,10 @@ export default function MesReservations() {
   const session = useSession()
   const connecte = session.etat === 'connecte'
   const [etat, setEtat] = useState<Etat>({ genre: 'chargement' })
-  const [essai, setEssai] = useState(0)
+  // discret : relecture venue du direct, qui n'efface pas la liste si elle échoue.
+  const [essai, setEssai] = useState({ n: 0, discret: false })
+  const relire = useCallback(() => setEssai((e) => ({ n: e.n + 1, discret: false })), [])
+  useEnDirect(connecte, useCallback(() => setEssai((e) => ({ n: e.n + 1, discret: true })), []))
 
   useEffect(() => {
     if (!connecte) return
@@ -31,7 +36,9 @@ export default function MesReservations() {
         if (encore) setEtat({ genre: 'donnees', liste, contacts })
       })
       .catch((e: unknown) => {
-        if (encore) setEtat({ genre: e instanceof ErreurReservation && e.raison === 'base_absente' ? 'base_absente' : 'erreur' })
+        if (!encore) return
+        const suivant: Etat = { genre: e instanceof ErreurReservation && e.raison === 'base_absente' ? 'base_absente' : 'erreur' }
+        setEtat((avant) => (essai.discret && avant.genre === 'donnees' ? avant : suivant))
       })
     return () => {
       encore = false
@@ -60,7 +67,7 @@ export default function MesReservations() {
         <MessageErreur>{t.erreur}</MessageErreur>
         <Bouton variante="lien" onClick={() => {
           setEtat({ genre: 'chargement' })
-          setEssai((n) => n + 1)
+          relire()
         }}>{t.reessayer}</Bouton>
       </div>
     )
@@ -107,6 +114,12 @@ export default function MesReservations() {
                     .replace('{retour}', afficherDate(r.retour))}
                 />
               )}
+              {/* US18 · RG14 : noter le loueur et la voiture après la location. */}
+              {r.statut === 'terminee' && (
+                <a href={lienNotation(r.id)} className="inline-flex min-h-11 items-center justify-center self-start rounded-lg border border-vert px-4 font-semibold text-vert">
+                  {textes.notation.lien}
+                </a>
+              )}
             </div>
           </li>
         ))}
@@ -126,7 +139,7 @@ export default function MesReservations() {
           <h1 className="font-titre text-3xl font-semibold">{t.titre}</h1>
           {/* US19 : repli si le temps réel (US17) n'est pas prêt pour la démo. */}
           {etat.genre === 'donnees' && (
-            <Bouton variante="lien" onClick={() => setEssai((n) => n + 1)}>{t.actualiser}</Bouton>
+            <Bouton variante="lien" onClick={relire}>{t.actualiser}</Bouton>
           )}
         </div>
         {contenu}
