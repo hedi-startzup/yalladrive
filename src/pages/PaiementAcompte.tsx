@@ -1,12 +1,14 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Bouton, MessageErreur } from '../composants/Formulaire.tsx'
 import { useSession } from '../lib/useSession.ts'
-import { ErreurReservation, maReservation, payerAcompte, type MaReservation } from '../reservation/reservation.ts'
+import { ErreurReservation, maReservation, payerAcompte, payerEnEspeces, type MaReservation } from '../reservation/reservation.ts'
 import { textes } from '../textes.ts'
 
 // US16 · Paiement de test de l'acompte (RG11). Exercice de formation : aucune
 // donnée de carte n'est demandée, aucun argent n'est débité. Les montants
 // viennent de la base (quote(), enregistrés avec la demande).
+// RG11 : tant que l'acompte n'est pas payé, le client peut aussi choisir de tout
+// payer en espèces au loueur, si celui-ci les accepte (payer_en_especes()).
 
 const t = textes.paiement
 const dinars = new Intl.NumberFormat('fr-DZ')
@@ -97,7 +99,24 @@ function Paiement({ reservation: r }: { reservation: MaReservation }) {
   const [envoi, setEnvoi] = useState(false)
   const [paye, setPaye] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
+  const [envoiEspeces, setEnvoiEspeces] = useState(false)
+  const [especesChoisi, setEspecesChoisi] = useState(false)
+  const [erreurEspeces, setErreurEspeces] = useState<string | null>(null)
   const montant = (n: number) => dinars.format(n)
+
+  async function choisirEspeces() {
+    setErreurEspeces(null)
+    setEnvoiEspeces(true)
+    try {
+      await payerEnEspeces(r.id)
+      setEspecesChoisi(true)
+    } catch (e) {
+      // Message écrit par la base (loueur sans espèces, déjà payé…), sinon message générique.
+      setErreurEspeces(e instanceof ErreurReservation && e.raison === 'refus' ? e.message : t.especesEchec)
+    } finally {
+      setEnvoiEspeces(false)
+    }
+  }
 
   async function payer() {
     setErreur(null)
@@ -136,6 +155,7 @@ function Paiement({ reservation: r }: { reservation: MaReservation }) {
   )
 
   if (paye) return message(t.reussi.replace('{loueur}', r.loueur_nom))
+  if (especesChoisi) return message(t.especesChoisi.replace('{loueur}', r.loueur_nom))
   if (r.mode_paiement === 'especes') return message(t.especes)
   if (r.paiement === 'reussi') return message(t.dejaPaye.replace('{loueur}', r.loueur_nom))
   if (r.paiement === 'rembourse') return message(t.rembourse)
@@ -152,9 +172,21 @@ function Paiement({ reservation: r }: { reservation: MaReservation }) {
         <p className="text-sm text-vert-fonce/70">{t.explication}</p>
       </section>
       {erreur && <MessageErreur>{erreur}</MessageErreur>}
-      <Bouton onClick={() => void payer()} disabled={envoi}>
+      <Bouton onClick={() => void payer()} disabled={envoi || envoiEspeces}>
         {envoi ? t.paiementEnCours : t.payer.replace('{montant}', montant(r.acompte))}
       </Bouton>
+      {r.accepte_especes && r.total !== null && (
+        <section aria-labelledby="paiement-especes" className="flex flex-col gap-3 rounded-xl border border-vert-fonce/15 bg-blanc p-4">
+          <h2 id="paiement-especes" className="font-titre text-xl font-bold">{t.ouEspeces}</h2>
+          <p className="text-sm">
+            {t.especesExplication.replace('{loueur}', r.loueur_nom).replace('{montant}', montant(r.total))}
+          </p>
+          {erreurEspeces && <MessageErreur>{erreurEspeces}</MessageErreur>}
+          <button type="button" className="btn-contour" onClick={() => void choisirEspeces()} disabled={envoi || envoiEspeces}>
+            {envoiEspeces ? t.especesEnCours : t.payerEspeces}
+          </button>
+        </section>
+      )}
     </>
   )
 }

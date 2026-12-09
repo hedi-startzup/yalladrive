@@ -29,6 +29,7 @@ const demande: MaReservation = {
   ville: 'Hydra', wilaya_nom: 'Alger', loueur_nom: 'Karim', depart: '2026-12-10', retour: '2026-12-13', jours: 3,
   remise: 'aeroport', equipements: ['siege_bebe'], mode_paiement: 'carte', statut: 'en_attente',
   total: 18200, acompte: 4325, net: 13875, created_at: '2026-12-03T10:00:00Z', paiement: null,
+  accepte_especes: true,
 }
 
 beforeEach(() => {
@@ -37,6 +38,7 @@ beforeEach(() => {
   etat.rpc = {
     mes_reservations: { data: [demande], error: null },
     payer_acompte: { data: { statut: 'reussi' }, error: null },
+    payer_en_especes: { data: { mode_paiement: 'especes' }, error: null },
   }
 })
 
@@ -96,6 +98,32 @@ describe('US16 · Simuler le paiement de l’acompte', () => {
     render(<PaiementAcompte id={id} />)
     expect(await screen.findByText(t.especes)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Payer/ })).not.toBeInTheDocument()
+  })
+
+  it('RG11 : tant que l’acompte n’est pas payé, on peut tout payer en espèces au loueur', async () => {
+    render(<PaiementAcompte id={id} />)
+    const especes = await screen.findByRole('region', { name: t.ouEspeces })
+    expect(especes).toHaveTextContent(/Karim accepte les espèces : pas d’acompte en ligne, vous payez les 18\s200 DA au loueur/)
+    fireEvent.click(screen.getByRole('button', { name: t.payerEspeces }))
+    expect(await screen.findByText(t.especesChoisi.replace('{loueur}', 'Karim'))).toBeInTheDocument()
+    expect(rpc).toHaveBeenCalledWith('payer_en_especes', { p_reservation_id: id })
+    expect(rpc).not.toHaveBeenCalledWith('payer_acompte', expect.anything())
+    expect(screen.queryByRole('button', { name: /Payer/ })).not.toBeInTheDocument()
+  })
+
+  it('RG11 : pas de choix espèces si le loueur ne les accepte pas', async () => {
+    etat.rpc.mes_reservations = { data: [{ ...demande, accepte_especes: false }], error: null }
+    render(<PaiementAcompte id={id} />)
+    await bouton()
+    expect(screen.queryByRole('button', { name: t.payerEspeces })).not.toBeInTheDocument()
+  })
+
+  it('espèces refusées par la base : son message est affiché', async () => {
+    etat.rpc.payer_en_especes = { data: null, error: { code: '23514', message: 'Ce loueur n’accepte pas les espèces.' } }
+    render(<PaiementAcompte id={id} />)
+    fireEvent.click(await screen.findByRole('button', { name: t.payerEspeces }))
+    expect(await screen.findByText('Ce loueur n’accepte pas les espèces.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: t.payerEspeces })).toBeEnabled()
   })
 
   it('demande introuvable', async () => {

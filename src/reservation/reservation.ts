@@ -59,6 +59,7 @@ export interface MaReservation {
   created_at: string
   paiement: StatutPaiement | null // US16 : null tant que l'acompte par carte n'est pas payé
   net: number | null // reste payé au loueur à la remise des clés (quote())
+  accepte_especes: boolean | null // RG11 : le loueur accepte-t-il les espèces ?
 }
 
 /** RG11 : paiement simulé de l'acompte (table paiements). */
@@ -176,4 +177,10 @@ export async function maReservation(id: string, client: SupabaseClient = supabas
 export async function payerAcompte(reservationId: string, client: SupabaseClient = supabase()): Promise<void> {
   const { error } = await client.rpc('payer_acompte', { p_reservation_id: reservationId })
   if (error) throw echec('Paiement de l’acompte', error)
+}
+
+/** RG11 : tant que l'acompte n'est pas payé, tout payer en espèces au loueur (si le loueur les accepte). */
+export async function payerEnEspeces(reservationId: string, client: SupabaseClient = supabase()): Promise<void> {
+  const { error } = await client.rpc('payer_en_especes', { p_reservation_id: reservationId })
+  if (error) throw echec('Paiement en espèces', error)
 }

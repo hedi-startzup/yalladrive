@@ -174,7 +174,7 @@ describe('US14 · Mes réservations', () => {
     id: 'r-1', vehicule_id: id, marque: 'Renault', modele: 'Clio', annee: 2021, photo: '/demo/citadine.svg',
     ville: 'Hydra', wilaya_nom: 'Alger', loueur_nom: 'Karim', depart: '2026-12-10', retour: '2026-12-13', jours: 3,
     remise: 'aeroport', equipements: ['siege_bebe'], mode_paiement: 'carte', statut: 'en_attente', total: null, acompte: null,
-    created_at: '2026-12-03T10:00:00Z', paiement: null, net: null,
+    created_at: '2026-12-03T10:00:00Z', paiement: null, net: null, accepte_especes: true,
   }
 
   it('montre la demande envoyée avec le statut « En attente »', async () => {

@@ -1380,7 +1380,8 @@ grant execute on function public.fiche_voiture(uuid, date, date) to anon, authen
 -- Ici : la liste « Mes réservations » du client connecté.
 -- paiement (US16) : null tant que l'acompte par carte n'est pas payé (et en
 -- espèces), puis 'reussi', ou 'rembourse' après un refus ; net : le reste payé
--- au loueur à la remise des clés (quote(), RG10).
+-- au loueur à la remise des clés (quote(), RG10) ; accepte_especes : le loueur
+-- accepte-t-il les espèces (RG11, pour proposer payer_en_especes()).
 -- Le « drop » permet de relancer cette section : la liste des colonnes a changé.
 -- -----------------------------------------------------------------------------
 drop function if exists public.mes_reservations();
@@ -1406,7 +1407,8 @@ returns table (
   acompte        integer,
   created_at     timestamptz,
   paiement       text,
-  net            integer
+  net            integer,
+  accepte_especes boolean
 )
 language sql
 stable
@@ -1425,7 +1427,7 @@ as $$
            where pa.reservation_id = r.id
            order by pa.created_at desc
            limit 1),
-         r.net
+         r.net, l.accepte_especes
   from public.reservations r
   join public.vehicules v on v.id = r.vehicule_id
   join public.loueurs l on l.user_id = r.loueur_id
@@ -1856,6 +1858,49 @@ $$;
 
 revoke execute on function public.payer_acompte(uuid) from public, anon;
 grant execute on function public.payer_acompte(uuid) to authenticated;
+
+-- RG11 : tant que l'acompte par carte n'est pas payé, le client peut choisir de
+-- tout payer en espèces au loueur, à la remise des clés, si le loueur les
+-- accepte. Plus d'acompte en ligne (acompte = 0, comme une demande faite en
+-- espèces) : la demande part aussitôt chez le loueur (acompte_regle()). Les
+-- autres montants restent ceux de quote() ; le statut ne change pas.
+create or replace function public.payer_en_especes(p_reservation_id uuid)
+returns public.reservations
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  r public.reservations%rowtype;
+begin
+  select * into r from public.reservations where id = p_reservation_id for update;
+  if not found or r.client_id is distinct from auth.uid() then
+    raise exception 'Réservation introuvable.' using errcode = 'insufficient_privilege';
+  end if;
+  if r.mode_paiement = 'especes' then
+    raise exception 'Cette demande est déjà en espèces : tout est payé au loueur à la remise des clés.'
+      using errcode = 'check_violation';
+  end if;
+  if exists (select 1 from public.paiements pa where pa.reservation_id = r.id) then
+    raise exception 'L''acompte de cette demande est déjà payé.' using errcode = 'check_violation';
+  end if;
+  if r.statut <> 'en_attente' then
+    raise exception 'Cette demande n''attend plus de paiement.' using errcode = 'check_violation';
+  end if;
+  if not exists (select 1 from public.loueurs l where l.user_id = r.loueur_id and l.accepte_especes) then
+    raise exception 'Ce loueur n''accepte pas les espèces.' using errcode = 'check_violation';
+  end if;
+
+  update public.reservations
+     set mode_paiement = 'especes', acompte = 0
+   where id = r.id
+  returning * into r;
+  return r;
+end;
+$$;
+
+revoke execute on function public.payer_en_especes(uuid) from public, anon;
+grant execute on function public.payer_en_especes(uuid) to authenticated;
 
 -- -----------------------------------------------------------------------------
 -- 17. Dossier de vérification (US05, YAL-15, RG03, RG04)

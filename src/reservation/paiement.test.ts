@@ -147,6 +147,66 @@ describe('refus du loueur', () => {
   })
 })
 
+describe('payer_en_especes() · RG11 : passer d’une demande par carte aux espèces', () => {
+  const passerEnEspeces = (id: string) =>
+    db.query<{ mode_paiement: string; acompte: number; total: number; net: number }>(
+      'select mode_paiement, acompte, total, net from public.payer_en_especes($1)',
+      [id],
+    )
+
+  it('tant que l’acompte n’est pas payé : plus d’acompte en ligne, tout se paie au loueur', async () => {
+    const id = await demande('carte')
+    const r = (await passerEnEspeces(id)).rows[0]
+    expect(r).toMatchObject({ mode_paiement: 'especes', acompte: 0, total: 18200 })
+    await expect(payer(id)).rejects.toThrow(/espèces/)
+    expect(await paiementsDe(id)).toEqual([])
+  })
+
+  it('la demande part aussitôt chez le loueur', async () => {
+    const id = await demande('carte')
+    expect(await demandesVuesPar(KARIM)).toEqual([])
+    await enTantQue(LINA)
+    await passerEnEspeces(id)
+    expect(await demandesVuesPar(KARIM)).toEqual([id])
+  })
+
+  it('pas une fois l’acompte payé', async () => {
+    const id = await demande('carte')
+    await payer(id)
+    await expect(passerEnEspeces(id)).rejects.toThrow(/déjà payé/)
+  })
+
+  it('pas si la demande est déjà en espèces', async () => {
+    const id = await demande('especes')
+    await expect(passerEnEspeces(id)).rejects.toThrow(/déjà en espèces/)
+  })
+
+  it('pas si le loueur n’accepte pas les espèces', async () => {
+    const id = await demande('carte')
+    await db.exec('reset role')
+    await sansControles(db, `update public.loueurs set accepte_especes = false where user_id = '${KARIM}'`)
+    try {
+      await enTantQue(LINA)
+      await expect(passerEnEspeces(id)).rejects.toThrow(/n'accepte pas les espèces/)
+    } finally {
+      await db.exec('reset role')
+      await sansControles(db, `update public.loueurs set accepte_especes = true where user_id = '${KARIM}'`)
+    }
+  })
+
+  it('seul le client de la demande peut le faire', async () => {
+    const id = await demande('carte')
+    await enTantQue(SOFIA)
+    await expect(passerEnEspeces(id)).rejects.toThrow(/introuvable/)
+  })
+
+  it('mes_reservations() dit si le loueur accepte les espèces', async () => {
+    await demande('carte')
+    const r = await db.query<{ accepte_especes: boolean }>('select accepte_especes from public.mes_reservations()')
+    expect(r.rows).toEqual([{ accepte_especes: true }])
+  })
+})
+
 describe('mes_reservations() montre l’état du paiement', () => {
   it('à payer (null), payé, remboursé ; null en espèces', async () => {
     const carte = await demande('carte')
