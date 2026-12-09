@@ -21,7 +21,19 @@ export const textes = {
       "action": "Publier ma voiture"
     }
   },
-  "credits": "Photos : Roozbeh Eslami, Daniel J. Schwarz et Mehmet Talha Onuk sur Unsplash.",
+  "gamme": {
+    "titre": ["Choisissez", "votre voiture"],
+    "intro": "De la citadine au fourgon, des voitures de loueurs vérifiés partout en Algérie.",
+    "voir": "Voir les offres",
+    "categories": [
+      { "code": "citadine", "nom": "Citadine", "texte": "Facile à garer, sobre en ville." },
+      { "code": "berline", "nom": "Berline", "texte": "Confort et coffre pour les longs trajets." },
+      { "code": "suv", "nom": "SUV", "texte": "Garde au sol haute, pour toutes les routes." },
+      { "code": "familiale", "nom": "Familiale", "texte": "De la place pour toute la famille." },
+      { "code": "utilitaire", "nom": "Utilitaire", "texte": "Pour un déménagement ou des livraisons." }
+    ]
+  },
+  "credits": "Photos : Roozbeh Eslami, Daniel J. Schwarz, Mehmet Talha Onuk, Samy Mounichy, Hongwei Fan, Murilo Silva, Arlind Photography et Johannes Andersson sur Unsplash.",
   "promesse": "Louez une voiture partout en Algérie, auprès de loueurs vérifiés, au juste prix.",
   "etapes": [
     "Choisissez le lieu et les dates",
