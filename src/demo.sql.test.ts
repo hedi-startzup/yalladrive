@@ -177,3 +177,21 @@ describe('US19 · répétition du scénario de démo sur la base', () => {
     expect((await chercher()).map((v) => v.id)).toContain(id)
   })
 })
+
+describe('US19 · photos des voitures de démo', () => {
+  it('la photo principale est celle du modèle, et chaque fichier existe dans public/', async () => {
+    const { rows } = await db.query<{ marque: string; modele: string; emplacement: string; chemin: string }>(`
+      select v.marque, v.modele, p.emplacement, p.chemin
+      from public.vehicule_photos p join public.vehicules v on v.id = p.vehicule_id
+      where p.chemin like '/demo/%'`)
+    expect(rows.length).toBe(30 * 5)
+    const fichiers = Object.keys(import.meta.glob('../public/demo/**/*.{jpg,svg}', { query: '?url' })).map((f) => f.replace('../public', ''))
+    for (const { chemin } of rows) expect(fichiers, chemin).toContain(chemin)
+
+    const principales = rows.filter((r) => r.emplacement === 'av34')
+    expect(principales.find((r) => r.modele === 'Clio')?.chemin).toBe('/demo/modeles/renault-clio.jpg')
+    expect(principales.find((r) => r.modele === 'Mégane')?.chemin).toBe('/demo/modeles/renault-megane.jpg')
+    // Seul le Chery Tiggo 2 n'a pas de photo libre : il garde l'illustration de sa catégorie.
+    expect(principales.filter((r) => !r.chemin.startsWith('/demo/modeles/')).map((r) => r.modele)).toEqual(['Tiggo 2'])
+  })
+})

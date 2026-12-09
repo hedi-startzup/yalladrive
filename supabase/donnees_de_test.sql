@@ -242,13 +242,29 @@ begin
 end;
 $$;
 
--- 5 photos d'illustration par voiture (RG05) : extérieur selon la catégorie,
--- intérieur commun.
+-- 5 photos d'illustration par voiture (RG05). La photo principale (av34) est
+-- une vraie photo du modèle quand on en a une (public/demo/modeles, photos
+-- libres de Wikimedia Commons, auteurs cités dans CREDITS.md) ; les autres
+-- extérieurs suivent la catégorie, l'intérieur est commun.
 insert into public.vehicule_photos (vehicule_id, emplacement, chemin)
 select v.id, e.emplacement,
-       case when e.emplacement like 'int_%' then '/demo/interieur.svg' else '/demo/' || v.categorie || '.svg' end
+       case
+         when e.emplacement like 'int_%' then '/demo/interieur.svg'
+         when e.emplacement = 'av34' and m.code is not null then '/demo/modeles/' || m.code || '.jpg'
+         else '/demo/' || v.categorie || '.svg'
+       end
 from public.vehicules v
 cross join (values ('av34'), ('ar34'), ('cote'), ('int_av'), ('int_ar')) as e (emplacement)
+left join (values
+  ('renault-clio'), ('renault-symbol'), ('renault-kangoo'), ('renault-megane'),
+  ('dacia-sandero'), ('dacia-duster'), ('dacia-logan'),
+  ('volkswagen-polo'), ('volkswagen-golf'),
+  ('hyundai-tucson'), ('hyundai-accent'), ('hyundai-i10'), ('hyundai-elantra'),
+  ('peugeot-208'), ('peugeot-2008'), ('peugeot-301'),
+  ('toyota-corolla'), ('toyota-yaris'), ('toyota-hilux'),
+  ('kia-sportage'), ('kia-rio'), ('kia-picanto'),
+  ('seat-ibiza'), ('seat-leon'), ('fiat-doblo'), ('fiat-tipo'), ('chery-tiggo-7')
+) as m (code) on m.code = lower(translate(v.marque || '-' || v.modele, 'éèêë ', 'eeee-'))
 where v.id in (select pg_temp.demo_voiture(n) from demo_voitures);
 
 -- Équipements proposés (prix par jour, 0 = gratuit).
