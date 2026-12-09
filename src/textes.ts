@@ -424,6 +424,12 @@ export const textes = {
     "rembourse": "Le loueur a refusé la demande : l’acompte est remboursé (simulation).",
     "especes": "Cette demande est payée en espèces : tout est payé au loueur à la remise des clés.",
     "plusEnAttente": "Cette demande n’attend plus de paiement.",
+    "ouEspeces": "Ou payer en espèces",
+    "especesExplication": "{loueur} accepte les espèces : pas d’acompte en ligne, vous payez les {montant} DA au loueur à la remise des clés.",
+    "payerEspeces": "Payer en espèces à la remise des clés",
+    "especesEnCours": "Enregistrement…",
+    "especesEchec": "Le choix des espèces n’a pas été enregistré. Réessayez.",
+    "especesChoisi": "C’est noté : vous paierez en espèces à la remise des clés. Votre demande est envoyée à {loueur}.",
     "versReservations": "Voir mes réservations"
   },
   "notation": {

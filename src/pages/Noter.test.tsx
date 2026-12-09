@@ -149,7 +149,7 @@ describe('US18 · lien « Noter » dans Mes réservations', () => {
     id, vehicule_id: 'd3000000-0000-4000-9000-000000000001', marque: 'Renault', modele: 'Clio', annee: 2021, photo: null,
     ville: 'Hydra', wilaya_nom: 'Alger', loueur_nom: 'Karim', depart: '2026-12-10', retour: '2026-12-13', jours: 3,
     remise: 'loueur', equipements: [], mode_paiement: 'especes', statut: 'terminee', total: 18200, acompte: 0,
-    created_at: '2026-12-03T10:00:00Z', paiement: null, net: 18200,
+    created_at: '2026-12-03T10:00:00Z', paiement: null, net: 18200, accepte_especes: true,
   }
 
   it('seulement sur une location terminée', async () => {
