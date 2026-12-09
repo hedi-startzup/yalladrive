@@ -110,7 +110,7 @@ function Compte() {
 }
 
 function AccueilVisiteur({ versConnexion, versInscription }: { versConnexion: () => void; versInscription: () => void }) {
-  const r = textes.recherche
+  const r = textes.carteRecherche
   return (
     <>
       {/* Bandeau photo plein écran et titre en majuscules, à la manière des grands loueurs. */}

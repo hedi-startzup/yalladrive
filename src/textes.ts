@@ -3,7 +3,7 @@ export const textes = {
   "nom": "YallaDrive",
   "surtitre": "Location de voitures · Algérie",
   "accroche": ["Louez malin.", "Partez serein."],
-  "recherche": {
+  "carteRecherche": {
     "ou": "Où ?",
     "ouExemple": "Wilaya, ville ou aéroport",
     "quand": "Quand ?",
