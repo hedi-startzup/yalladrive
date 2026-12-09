@@ -84,6 +84,7 @@ export const textes = {
     "accepteEspeces": "J’accepte le paiement en espèces",
     "envoiEnCours": "Un instant…",
     "verifierEmail": "Compte créé. Ouvrez le lien reçu par e-mail pour l’activer, puis connectez-vous.",
+    "connexionPourReserver": "Connectez-vous ou créez un compte pour réserver cette voiture.",
     "bonjour": "Bonjour",
     "vosRoles": "Votre compte :",
     "client": "client",

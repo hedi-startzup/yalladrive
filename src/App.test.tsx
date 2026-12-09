@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import App from './App.tsx'
 import { textes } from './textes.ts'
 import { creerFauxSupabase, fausseSession } from './test/fauxSupabase.ts'
+import { lienCompte } from './lib/retour.ts'
 
 let faux: ReturnType<typeof creerFauxSupabase> | null
 vi.mock('./lib/supabase.ts', () => ({
@@ -223,6 +224,61 @@ describe('US04 · Connexion', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: textes.accroche.join(' ') })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: t.titreConnexion })).not.toBeInTheDocument()
+  })
+})
+
+describe('US14 · Un visiteur qui réserve passe par la connexion', () => {
+  const reservation = '#reserver/d3000000-0000-4000-9000-000000000001?depart=2026-12-20&retour=2026-12-23'
+  const aller = (ancre: string) => act(() => {
+    window.location.hash = ancre
+  })
+  afterEach(() => aller(''))
+
+  it('ouvre la connexion, puis revient sur la réservation une fois connecté', async () => {
+    aller(lienCompte('connexion', reservation))
+    render(<App />)
+    expect(await screen.findByRole('heading', { name: t.titreConnexion })).toBeInTheDocument()
+    expect(screen.getByText(t.connexionPourReserver)).toBeInTheDocument()
+
+    remplir(t.email, 'karim@exemple.test')
+    remplir(t.motDePasse, 'motdepasse-demo')
+    soumettre(t.seConnecter)
+    await waitFor(() => expect(window.location.hash).toBe(reservation))
+  })
+
+  it('peut créer son compte à la place, puis revient sur la réservation', async () => {
+    aller(lienCompte('connexion', reservation))
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: t.creerCompte }))
+    await screen.findByRole('heading', { name: t.titreInscription })
+    remplirInscription('0661234567')
+    soumettre(t.creerCompte)
+    await waitFor(() => expect(window.location.hash).toBe(reservation))
+  })
+
+  it('e-mail à confirmer : la connexion qui suit ramène toujours à la réservation', async () => {
+    faux!.auth.signUp.mockResolvedValueOnce({
+      data: { user: { ...fausseSession().user, identities: [{}] }, session: null as never },
+      error: null,
+    })
+    aller(lienCompte('inscription', reservation))
+    render(<App />)
+    await screen.findByRole('heading', { name: t.titreInscription })
+    remplirInscription('0661234567')
+    soumettre(t.creerCompte)
+    expect(await screen.findByText(t.verifierEmail)).toBeInTheDocument()
+
+    remplir(t.email, 'lina@exemple.test')
+    remplir(t.motDePasse, 'motdepasse-demo')
+    soumettre(t.seConnecter)
+    await waitFor(() => expect(window.location.hash).toBe(reservation))
+  })
+
+  it('déjà connecté : la page de connexion renvoie directement à la réservation', async () => {
+    faux = creerFauxSupabase(fausseSession({ nom: 'Lina' }))
+    aller(lienCompte('connexion', reservation))
+    render(<App />)
+    await waitFor(() => expect(window.location.hash).toBe(reservation))
   })
 })
 

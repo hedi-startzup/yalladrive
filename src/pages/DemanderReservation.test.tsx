@@ -3,7 +3,8 @@ import DemanderReservation, { ANCRE_DOCUMENTS } from './DemanderReservation.tsx'
 import MesReservations from './MesReservations.tsx'
 import type { Fiche } from '../fiche/fiche.ts'
 import { aujourdHui } from '../recherche/recherche.ts'
-import type { Devis, MaReservation } from '../reservation/reservation.ts'
+import { lienReservation, type Devis, type MaReservation } from '../reservation/reservation.ts'
+import { lienCompte } from '../lib/retour.ts'
 import { fauxDirect } from '../test/fauxSupabase.ts'
 import { textes } from '../textes.ts'
 
@@ -161,11 +162,21 @@ describe('US14 · Demander une réservation', () => {
     expect(envoyer()).toBeDisabled()
   })
 
-  it('demande de se connecter à un visiteur', async () => {
+  it('un visiteur est envoyé vers la connexion, avec retour sur cette réservation', async () => {
     etat.session = null
-    render(<DemanderReservation id={id} dates={dates} />)
-    expect(await screen.findByText(t.connexion)).toBeInTheDocument()
-    expect(rpc).not.toHaveBeenCalled()
+    const ici = lienReservation(id, dates)
+    window.location.hash = ici
+    try {
+      render(<DemanderReservation id={id} dates={dates} />)
+      expect(await screen.findByText(t.connexion)).toBeInTheDocument()
+      await waitFor(() => expect(window.location.hash).toBe(lienCompte('connexion', ici)))
+      // Liens de secours si la redirection n'a pas lieu.
+      expect(screen.getByRole('link', { name: t.seConnecter })).toHaveAttribute('href', lienCompte('connexion', ici))
+      expect(screen.getByRole('link', { name: textes.compte.creerCompte })).toHaveAttribute('href', lienCompte('inscription', ici))
+      expect(rpc).not.toHaveBeenCalled()
+    } finally {
+      window.location.hash = ''
+    }
   })
 })
 
