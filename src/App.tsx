@@ -20,6 +20,7 @@ import Noter from './pages/Noter.tsx'
 import { lireAncreNotation } from './notes/notes.ts'
 import BackOffice from './pages/BackOffice.tsx'
 import MesDocuments from './pages/MesDocuments.tsx'
+import { lireAncreCompte } from './lib/retour.ts'
 
 // Navigation provisoire par ancre (#publier) en attendant le routeur choisi par l'équipe.
 function useAncre(): string {
@@ -57,14 +58,24 @@ export default function App() {
   if (demande) return <DemanderReservation key={ancre} id={demande.id} dates={demande.dates} />
   const fiche = lireAncreFiche(ancre)
   if (fiche) return <FicheVoiture key={ancre} id={fiche.id} dates={fiche.dates} />
+  // US14 : connexion ou création de compte demandée par une page (ex. réserver).
+  const compte = lireAncreCompte(ancre)
+  if (compte) return <Compte key={ancre} vueInitiale={compte.vue} retour={compte.retour} />
   return <Compte />
 }
 
 // US04 : accueil du visiteur, inscription, connexion et accueil connecté.
-function Compte() {
+// Avec un retour (#connexion?retour=…), une fois connecté on revient sur la
+// page qui l'a demandé, par exemple la réservation en cours.
+function Compte({ vueInitiale = 'accueil', retour = null }: { vueInitiale?: Vue; retour?: string | null }) {
   const session = useSession()
-  const [vue, setVue] = useState<Vue>('accueil')
-  const [information, setInformation] = useState<string | null>(null)
+  const [vue, setVue] = useState<Vue>(vueInitiale)
+  const [information, setInformation] = useState<string | null>(retour ? textes.compte.connexionPourReserver : null)
+  const connecte = session.etat === 'connecte'
+
+  useEffect(() => {
+    if (connecte && retour) window.location.replace(retour)
+  }, [connecte, retour])
 
   function aller(v: Vue) {
     setInformation(null)
@@ -72,7 +83,7 @@ function Compte() {
   }
 
   let contenu
-  if (session.etat === 'chargement') {
+  if (session.etat === 'chargement' || (connecte && retour)) {
     contenu = <p role="status">{textes.chargement}</p>
   } else if (session.etat === 'erreur') {
     contenu = <MessageErreur>{textes.erreurConfiguration}</MessageErreur>

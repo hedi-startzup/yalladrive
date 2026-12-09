@@ -9,6 +9,7 @@ import {
   envoyerDemande,
   estDisponible,
   lienPaiement,
+  lienReservation,
   verificationClient,
   type Devis,
   type ModePaiement,
@@ -16,6 +17,7 @@ import {
   type Verification,
 } from '../reservation/reservation.ts'
 import { textes } from '../textes.ts'
+import { lienCompte } from '../lib/retour.ts'
 
 const t = textes.reservation
 const dinars = new Intl.NumberFormat('fr-DZ')
@@ -64,6 +66,14 @@ export default function DemanderReservation({ id, dates }: { id: string; dates: 
   const userId = session.etat === 'connecte' ? session.session.user.id : null
   const [etat, setEtat] = useState<EtatPage>({ genre: 'chargement' })
   const [essai, setEssai] = useState(0)
+  const visiteur = session.etat === 'visiteur'
+  // Retour sur cette réservation (dates comprises) une fois connecté.
+  const ici = lienReservation(id, dates ?? { depart: '', retour: '' })
+
+  // US14 : un visiteur qui veut réserver est envoyé vers la connexion.
+  useEffect(() => {
+    if (visiteur) window.location.replace(lienCompte('connexion', window.location.hash || ici))
+  }, [visiteur, ici])
 
   useEffect(() => {
     if (!userId) return
@@ -94,8 +104,11 @@ export default function DemanderReservation({ id, dates }: { id: string; dates: 
     contenu = (
       <div className="flex flex-col gap-3">
         <p>{t.connexion}</p>
-        <a href="#" className="btn-plein">
+        <a href={lienCompte('connexion', ici)} className="btn-plein">
           {t.seConnecter}
+        </a>
+        <a href={lienCompte('inscription', ici)} className="btn-contour">
+          {textes.compte.creerCompte}
         </a>
       </div>
     )
