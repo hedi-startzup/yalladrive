@@ -39,9 +39,9 @@ beforeEach(() => {
 })
 
 describe('Accueil', () => {
-  it('affiche le nom et la promesse de YallaDrive', async () => {
+  it('affiche l’accroche et la promesse de YallaDrive', async () => {
     render(<App />)
-    expect(await screen.findByRole('heading', { level: 1, name: textes.nom })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: textes.accroche.join(' ') })).toBeInTheDocument()
     expect(screen.getByText(textes.promesse)).toBeInTheDocument()
   })
 

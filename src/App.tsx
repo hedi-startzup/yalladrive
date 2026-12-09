@@ -89,55 +89,97 @@ function Compte() {
     contenu = <AccueilVisiteur versConnexion={() => aller('connexion')} versInscription={() => aller('inscription')} />
   }
 
+  const vitrine = session.etat === 'visiteur' && vue === 'accueil'
+
   return (
     <div className="min-h-dvh flex flex-col">
       <header className="entete">
         <span className="logo">{textes.nom}</span>
       </header>
-      <main className="flex-1 px-5 py-8 max-w-xl w-full mx-auto">{contenu}</main>
-      <footer className="px-5 py-4 text-sm text-vert-fonce/70">{textes.pied}</footer>
+      {vitrine ? (
+        <main className="flex-1">{contenu}</main>
+      ) : (
+        <main className="flex-1 px-5 py-8 max-w-xl w-full mx-auto">{contenu}</main>
+      )}
+      <footer className="px-5 py-4 text-sm text-vert-fonce/70">
+        {textes.pied}
+        {vitrine && <span className="mt-1 block text-xs">{textes.credits}</span>}
+      </footer>
     </div>
   )
 }
 
 function AccueilVisiteur({ versConnexion, versInscription }: { versConnexion: () => void; versInscription: () => void }) {
+  const r = textes.recherche
   return (
     <>
-      {/* Bandeau d'accroche : grand titre, comme sur les sites de location actuels. */}
-      <section className="relative overflow-hidden rounded-[2rem] bg-vert-fonce px-6 pb-8 pt-10 text-blanc shadow-2xl shadow-vert-fonce/30">
-        <div aria-hidden="true" className="absolute -right-16 -top-16 size-56 rounded-full bg-vert blur-3xl opacity-70" />
-        <div aria-hidden="true" className="absolute -bottom-20 -left-10 size-48 rounded-full bg-menthe/40 blur-3xl" />
-        <div className="relative">
-          <p className="inline-flex rounded-full border border-blanc/20 px-3 py-1 text-xs font-semibold uppercase tracking-[0.15em] text-menthe">
-            {textes.surtitre}
-          </p>
-          <h1 className="mt-5 font-titre text-6xl font-extrabold tracking-tighter">{textes.nom}</h1>
-          <p className="mt-1 font-titre text-4xl font-bold tracking-tight text-menthe">{textes.accroche}</p>
-          <p className="mt-5 text-lg text-blanc/80">{textes.promesse}</p>
-          <a href="#catalogue" className="btn-plein mt-8 w-full bg-blanc text-vert-fonce shadow-none hover:bg-menthe">
-            {textes.action}
-          </a>
+      {/* Bandeau photo plein écran et titre en majuscules, à la manière des grands loueurs. */}
+      <section className="bandeau-photo px-5 pb-28 pt-14">
+        <img src="/photos/accueil-desert.webp" alt="" fetchPriority="high" />
+        <div className="mx-auto max-w-xl">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-menthe">{textes.surtitre}</p>
+          <h1 className="titre-choc mt-4 text-6xl">
+            {textes.accroche[0]} <span className="block text-menthe">{textes.accroche[1]}</span>
+          </h1>
+          <p className="mt-5 max-w-sm text-lg text-blanc/85">{textes.promesse}</p>
         </div>
       </section>
-      <ol className="mt-8 grid gap-3">
-        {textes.etapes.map((etape, i) => (
-          <li key={etape} className="flex items-center gap-4 rounded-2xl bg-blanc px-4 py-4 font-semibold shadow-sm">
-            <span aria-hidden="true" className="font-titre text-3xl font-extrabold text-vert/30">
-              {String(i + 1).padStart(2, '0')}
+
+      <div className="mx-auto -mt-20 flex max-w-xl flex-col gap-8 px-5 pb-10">
+        {/* Carte de recherche qui chevauche la photo. */}
+        <a href="#catalogue" aria-label={textes.action} className="relative block rounded-3xl bg-blanc p-4 shadow-2xl shadow-vert-fonce/20">
+          <span className="grid grid-cols-2 gap-3">
+            <span className="rounded-2xl border border-vert-fonce/10 px-4 py-3">
+              <span className="block text-xs font-semibold text-vert-fonce/60">{r.ou}</span>
+              <span className="block font-semibold">{r.ouExemple}</span>
             </span>
-            {etape}
-          </li>
-        ))}
-      </ol>
-      <div className="mt-8 flex flex-col gap-3">
-        <a href="#publier" className="btn-contour">
-          {textes.publier.titre}
+            <span className="rounded-2xl border border-vert-fonce/10 px-4 py-3">
+              <span className="block text-xs font-semibold text-vert-fonce/60">{r.quand}</span>
+              <span className="block font-semibold">{r.quandExemple}</span>
+            </span>
+          </span>
+          <span className="btn-plein mt-3 w-full">{textes.action}</span>
         </a>
-        <Bouton onClick={versInscription}>{textes.compte.creerCompte}</Bouton>
-        <Bouton variante="lien" onClick={versConnexion}>
-          {textes.compte.seConnecter}
-        </Bouton>
+
+        <ol className="grid gap-3">
+          {textes.etapes.map((etape, i) => (
+            <li key={etape} className="flex items-center gap-4 rounded-2xl bg-blanc px-4 py-4 font-semibold shadow-sm">
+              <span aria-hidden="true" className="font-titre text-3xl font-extrabold text-vert/30">
+                {String(i + 1).padStart(2, '0')}
+              </span>
+              {etape}
+            </li>
+          ))}
+        </ol>
+
+        <Offre photo="/photos/route.webp" offre={textes.offres.partout} lien="#autour" />
+        <Offre photo="/photos/cles.webp" offre={textes.offres.loueur} lien="#publier" />
+
+        <div className="flex flex-col gap-3">
+          <Bouton onClick={versInscription}>{textes.compte.creerCompte}</Bouton>
+          <Bouton variante="lien" onClick={versConnexion}>
+            {textes.compte.seConnecter}
+          </Bouton>
+        </div>
       </div>
     </>
+  )
+}
+
+type TexteOffre = { titre: readonly [string, string]; texte: string; action: string }
+
+/** Tuile d'offre : photo pleine largeur, titre en majuscules, bouton pilule. */
+function Offre({ photo, offre, lien }: { photo: string; offre: TexteOffre; lien: string }) {
+  return (
+    <section className="bandeau-photo flex min-h-80 flex-col justify-end rounded-3xl p-6">
+      <img src={photo} alt="" loading="lazy" />
+      <h2 className="titre-choc text-4xl">
+        {offre.titre[0]} <span className="block text-menthe">{offre.titre[1]}</span>
+      </h2>
+      <p className="mt-2 text-blanc/85">{offre.texte}</p>
+      <a href={lien} className="btn-plein mt-5 self-start bg-blanc text-vert-fonce shadow-none hover:bg-menthe">
+        {offre.action}
+      </a>
+    </section>
   )
 }
