@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import App from './App.tsx'
 import { textes } from './textes.ts'
 import { creerFauxSupabase, fausseSession } from './test/fauxSupabase.ts'
@@ -48,6 +48,15 @@ describe('Accueil', () => {
   it('propose une action principale', async () => {
     render(<App />)
     expect(await screen.findByRole('link', { name: textes.action })).toBeInTheDocument()
+  })
+
+  it('met les voitures en avant : une carte en photo par catégorie, vers la recherche', async () => {
+    render(<App />)
+    const section = (await screen.findByRole('heading', { name: textes.gamme.titre.join(' ') })).closest('section')!
+    const cartes = within(section).getAllByRole('link')
+    expect(cartes).toHaveLength(textes.gamme.categories.length)
+    for (const carte of cartes) expect(carte).toHaveAttribute('href', '#catalogue')
+    expect(section.querySelectorAll('img[src^="/photos/"]')).toHaveLength(textes.gamme.categories.length)
   })
 
   it('signale une application non reliée à la base', async () => {

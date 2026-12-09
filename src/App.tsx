@@ -141,6 +141,8 @@ function AccueilVisiteur({ versConnexion, versInscription }: { versConnexion: ()
           <span className="btn-plein mt-3 w-full">{textes.action}</span>
         </a>
 
+        <Gamme />
+
         <ol className="grid gap-3">
           {textes.etapes.map((etape, i) => (
             <li key={etape} className="flex items-center gap-4 rounded-2xl bg-blanc px-4 py-4 font-semibold shadow-sm">
@@ -163,6 +165,49 @@ function AccueilVisiteur({ versConnexion, versInscription }: { versConnexion: ()
         </div>
       </div>
     </>
+  )
+}
+
+/** Les catégories de voitures en photo, à faire défiler du doigt. */
+function Gamme() {
+  const g = textes.gamme
+  return (
+    <section aria-labelledby="gamme" className="flex flex-col gap-4">
+      <div>
+        <h2 id="gamme" className="titre-choc text-4xl">
+          {g.titre[0]} <span className="block text-vert">{g.titre[1]}</span>
+        </h2>
+        <p className="mt-2 text-vert-fonce/75">{g.intro}</p>
+      </div>
+      <ul className="-mx-5 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-2 [scrollbar-width:none]">
+        {g.categories.map((c) => (
+          <li key={c.code} className="w-64 shrink-0 snap-start">
+            <a
+              href="#catalogue"
+              className="group flex h-full flex-col overflow-hidden rounded-3xl bg-blanc shadow-sm transition hover:shadow-lg"
+            >
+              <span className="block aspect-[4/3] overflow-hidden bg-vert-fonce/5">
+                <img
+                  src={`/photos/${c.code}.webp`}
+                  alt=""
+                  loading="lazy"
+                  width={640}
+                  height={480}
+                  className="size-full object-cover transition duration-500 group-hover:scale-105"
+                />
+              </span>
+              <span className="flex flex-1 flex-col gap-1 p-4">
+                <span className="titre-choc text-2xl">{c.nom}</span>
+                <span className="text-sm text-vert-fonce/75">{c.texte}</span>
+                <span className="mt-2 text-sm font-semibold text-vert">
+                  {g.voir} <span aria-hidden="true">→</span>
+                </span>
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 
