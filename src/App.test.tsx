@@ -59,6 +59,23 @@ describe('Accueil', () => {
     expect(section.querySelectorAll('img[src^="/photos/"]')).toHaveLength(textes.gamme.categories.length)
   })
 
+  it('propose les villes dans un menu déroulant, chaque lieu menant à la recherche pré-remplie', async () => {
+    render(<App />)
+    const d = textes.destinations
+    const section = (await screen.findByRole('heading', { name: d.titre.join(' ') })).closest('section')!
+    const [alger, oran] = d.villes
+    const menu = within(section).getByRole('button', { name: `${d.choisirVille} : ${alger.nom}` })
+    for (const l of alger.lieux) {
+      expect(within(section).getByRole('link', { name: l })).toHaveAttribute('href', `#catalogue?lieu=${encodeURIComponent(l)}`)
+    }
+
+    fireEvent.click(menu)
+    fireEvent.click(within(within(section).getByRole('listbox')).getByRole('button', { name: new RegExp(oran.nom) }))
+
+    expect(within(section).getByRole('button', { name: `${d.choisirVille} : ${oran.nom}` })).toHaveAttribute('aria-expanded', 'false')
+    expect(within(section).getByRole('link', { name: oran.lieux[0] })).toBeInTheDocument()
+  })
+
   it('signale une application non reliée à la base', async () => {
     faux = null
     render(<App />)

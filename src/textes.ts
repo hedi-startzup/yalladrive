@@ -33,6 +33,23 @@ export const textes = {
       { "code": "utilitaire", "nom": "Utilitaire", "texte": "Pour un déménagement ou des livraisons." }
     ]
   },
+  "destinations": {
+    "titre": ["Louez partout", "en Algérie"],
+    "intro": "Les destinations les plus demandées, des grandes villes aux lieux mythiques.",
+    "wilaya": "Wilaya",
+    "choisirVille": "Choisissez une ville",
+    "creditsPhotos": "Photos des villes : Wikimedia Commons",
+    "villes": [
+      { "nom": "Alger", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0c/Maqam_Echahid.jpg/960px-Maqam_Echahid.jpg", "cadrage": "50% 15%", "credit": "Zlotchy, CC BY-SA 4.0", "wilaya": 16, "lieux": ["Hydra", "Alger-Centre", "Cheraga", "El Biar", "Ben Aknoun", "Dely Ibrahim", "Kouba", "Bab Ezzouar", "Aéroport d'Alger"] },
+      { "nom": "Oran", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fe/Chapelle_de_Santa_Cruz_%28Oran%29_04.jpg/960px-Chapelle_de_Santa_Cruz_%28Oran%29_04.jpg", "credit": "Bernard Gagnon, CC BY 4.0", "wilaya": 31, "lieux": ["Oran", "Bir El Djir", "Es Senia", "Aéroport d'Oran"] },
+      { "nom": "Constantine", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5a/Pont_de_Sidi_M%27Cid_04.jpg/960px-Pont_de_Sidi_M%27Cid_04.jpg", "credit": "Bernard Gagnon, CC BY 4.0", "wilaya": 25, "lieux": ["Constantine", "Ali Mendjeli", "Aéroport de Constantine"] },
+      { "nom": "Annaba", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4b/Basilique_Saint-Augustin_Annaba_06.jpg/960px-Basilique_Saint-Augustin_Annaba_06.jpg", "credit": "Brahim Djelloul Mustapha, CC BY-SA 4.0", "wilaya": 23, "lieux": ["Annaba", "Aéroport d'Annaba"] },
+      { "nom": "Béjaïa", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7b/Porte_sarrasine_beja%C3%AFa.jpg/960px-Porte_sarrasine_beja%C3%AFa.jpg", "credit": "Amioud Mohamed, CC BY-SA 4.0", "wilaya": 6, "lieux": ["Béjaïa"] },
+      { "nom": "Sétif", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/64/Ain_El_Fouara_Fountain_-_S%C3%A9tif_%2815685996830%29.jpg/960px-Ain_El_Fouara_Fountain_-_S%C3%A9tif_%2815685996830%29.jpg", "credit": "Dan Sloan, CC BY-SA 2.0", "wilaya": 19, "lieux": ["Sétif"] },
+      { "nom": "Tlemcen", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/59/Mansourah_Mosque_01.jpg/960px-Mansourah_Mosque_01.jpg", "credit": "Bernard Gagnon, CC BY 4.0", "wilaya": 13, "lieux": ["Tlemcen", "Aéroport de Tlemcen"] },
+      { "nom": "Blida", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/41/Mosqu%C3%A9e_El_Kawthar_-_Blida.jpg/960px-Mosqu%C3%A9e_El_Kawthar_-_Blida.jpg", "credit": "Habib Kaki, CC BY-SA 3.0", "wilaya": 9, "lieux": ["Blida", "Boufarik"] }
+    ]
+  },
   "credits": "Photos : Roozbeh Eslami, Daniel J. Schwarz, Mehmet Talha Onuk, Samy Mounichy, Hongwei Fan, Murilo Silva, Arlind Photography et Johannes Andersson sur Unsplash.",
   "promesse": "Louez une voiture partout en Algérie, auprès de loueurs vérifiés, au juste prix.",
   "etapes": [
