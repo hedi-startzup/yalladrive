@@ -30,9 +30,9 @@
 }
 
 @layer components {
-  /* En-tête commun : clair, collé en haut, légèrement translucide. */
+  /* En-tête commun : bande vert foncé collée en haut, comme les grands loueurs. */
   .entete {
-    @apply sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-vert-fonce/10 bg-blanc/85 px-5 py-2 text-vert-fonce backdrop-blur-md;
+    @apply sticky top-0 z-20 flex items-center justify-between gap-3 bg-vert-fonce px-5 py-2 text-blanc;
   }
   .logo {
     @apply inline-flex min-h-11 items-center gap-2 font-titre text-2xl font-extrabold tracking-tight;
@@ -40,6 +40,23 @@
   .logo::before {
     content: '';
     @apply size-7 shrink-0 rounded-lg bg-linear-135 from-vert to-menthe;
+  }
+
+  /* Titre « choc » : majuscules très grasses et serrées, mots forts en menthe. */
+  .titre-choc {
+    @apply font-titre font-extrabold uppercase leading-[0.92] tracking-tight;
+  }
+
+  /* Bandeau photo : la photo, un voile vert foncé, le texte en blanc par-dessus. */
+  .bandeau-photo {
+    @apply relative isolate overflow-hidden bg-vert-fonce text-blanc;
+  }
+  .bandeau-photo > img {
+    @apply absolute inset-0 -z-10 size-full object-cover;
+  }
+  .bandeau-photo::after {
+    content: '';
+    @apply absolute inset-0 -z-10 bg-linear-to-t from-vert-fonce via-vert-fonce/55 to-vert-fonce/10;
   }
 
   /* Boutons et liens d'action : pilules, 44 px de haut au moins. */

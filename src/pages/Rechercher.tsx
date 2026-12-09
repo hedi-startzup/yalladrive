@@ -155,10 +155,12 @@ export default function Rechercher() {
           {textes.nom}
         </a>
       </header>
-      <main className="flex-1 px-5 py-8 max-w-xl w-full mx-auto flex flex-col gap-6">
-        <h1 className="font-titre text-4xl font-extrabold">{t.titre}</h1>
-
-        <form className="flex flex-col gap-4" onSubmit={soumettre} noValidate>
+      <div className="bandeau-photo px-5 pb-24 pt-12">
+        <img src="/photos/route.webp" alt="" />
+        <h1 className="titre-choc mx-auto w-full max-w-xl text-5xl">{t.titre}</h1>
+      </div>
+      <main className="relative -mt-16 flex-1 px-5 pb-8 max-w-xl w-full mx-auto flex flex-col gap-6">
+        <form className="flex flex-col gap-4 rounded-3xl bg-blanc p-5 shadow-xl shadow-vert-fonce/10" onSubmit={soumettre} noValidate>
           <div className="relative flex flex-col gap-1">
             <label htmlFor="recherche-lieu" className="font-semibold">
               {t.lieu}

@@ -2,7 +2,26 @@
 export const textes = {
   "nom": "YallaDrive",
   "surtitre": "Location de voitures · Algérie",
-  "accroche": "Prenez la route.",
+  "accroche": ["Louez malin.", "Partez serein."],
+  "carteRecherche": {
+    "ou": "Où ?",
+    "ouExemple": "Wilaya, ville ou aéroport",
+    "quand": "Quand ?",
+    "quandExemple": "Départ et retour"
+  },
+  "offres": {
+    "partout": {
+      "titre": ["Partout", "en Algérie"],
+      "texte": "Des loueurs vérifiés, des prix comparés à la moyenne du marché.",
+      "action": "Voir autour de moi"
+    },
+    "loueur": {
+      "titre": ["Votre voiture", "vous rapporte"],
+      "texte": "Publiez votre annonce en quelques minutes et choisissez vos locataires.",
+      "action": "Publier ma voiture"
+    }
+  },
+  "credits": "Photos : Roozbeh Eslami, Daniel J. Schwarz et Mehmet Talha Onuk sur Unsplash.",
   "promesse": "Louez une voiture partout en Algérie, auprès de loueurs vérifiés, au juste prix.",
   "etapes": [
     "Choisissez le lieu et les dates",
