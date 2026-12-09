@@ -72,7 +72,7 @@ function Compte() {
   } else if (session.etat === 'erreur') {
     contenu = <MessageErreur>{textes.erreurConfiguration}</MessageErreur>
   } else if (session.etat === 'connecte') {
-    contenu = <AccueilConnecte session={session.session} apresDeconnexion={() => aller('connexion')} />
+    contenu = <AccueilConnecte session={session.session} apresDeconnexion={() => aller('accueil')} />
   } else if (vue === 'connexion') {
     contenu = <Connexion versInscription={() => aller('inscription')} information={information} />
   } else if (vue === 'inscription') {
@@ -94,7 +94,9 @@ function Compte() {
   return (
     <div className="min-h-dvh flex flex-col">
       <header className="entete">
-        <span className="logo">{textes.nom}</span>
+        <a href="#" aria-label={textes.publier.retourAccueil} className="logo" onClick={() => aller('accueil')}>
+          {textes.nom}
+        </a>
       </header>
       {vitrine ? (
         <main className="flex-1">{contenu}</main>

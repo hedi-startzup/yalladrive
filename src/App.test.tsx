@@ -188,13 +188,24 @@ describe('US04 · Connexion', () => {
     expect(await screen.findByRole('heading', { name: `${t.bonjour} Karim` })).toBeInTheDocument()
   })
 
-  it('revient à l’écran de connexion après la déconnexion', async () => {
+  it('revient à l’accueil après la déconnexion', async () => {
     faux = creerFauxSupabase(fausseSession({ nom: 'Karim' }))
     render(<App />)
     fireEvent.click(await screen.findByRole('button', { name: t.seDeconnecter }))
 
-    expect(await screen.findByRole('heading', { name: t.titreConnexion })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: textes.accroche.join(' ') })).toBeInTheDocument()
     expect(faux.auth.signOut).toHaveBeenCalled()
+  })
+
+  it('revient à l’accueil en cliquant sur le logo depuis la connexion', async () => {
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: t.seConnecter }))
+    await screen.findByRole('heading', { name: t.titreConnexion })
+
+    fireEvent.click(screen.getByRole('link', { name: textes.publier.retourAccueil }))
+
+    expect(await screen.findByRole('heading', { level: 1, name: textes.accroche.join(' ') })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: t.titreConnexion })).not.toBeInTheDocument()
   })
 })
 
