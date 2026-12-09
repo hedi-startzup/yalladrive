@@ -41,10 +41,11 @@ type EtatResultats =
   | { genre: 'erreur' }
   | { genre: 'donnees'; voitures: Voiture[]; lieu: Lieu; depart: string; retour: string }
 
-export default function Rechercher() {
+export default function Rechercher({ lieuDemande }: { lieuDemande?: string } = {}) {
   // US19 : au retour d'une fiche, on reprend la dernière recherche.
-  const [memoire] = useState(() => derniereRecherche())
-  const [saisie, setSaisie] = useState(() => (memoire ? libelleLieu(memoire.lieu) : ''))
+  // Si on arrive d'une destination de l'accueil, on part plutôt du lieu cliqué.
+  const [memoire] = useState(() => (lieuDemande ? null : derniereRecherche()))
+  const [saisie, setSaisie] = useState(() => lieuDemande ?? (memoire ? libelleLieu(memoire.lieu) : ''))
   const [lieu, setLieu] = useState<Lieu | null>(memoire?.lieu ?? null)
   const [suggestions, setSuggestions] = useState<EtatSuggestions>({ genre: 'ferme' })
   const [actif, setActif] = useState(-1)
@@ -91,6 +92,15 @@ export default function Rechercher() {
       clearTimeout(minuterie)
     }
   }, [saisie, lieu])
+
+  // Lieu venu de l'accueil : s'il existe tel quel dans la base, on le choisit tout seul.
+  useEffect(() => {
+    if (!lieuDemande || lieu || suggestions.genre !== 'donnees') return
+    const exact = suggestions.lieux.filter((l) => l.nom_fr.toLowerCase() === lieuDemande.toLowerCase())
+    // « Oran » existe comme wilaya et comme ville : on prend la wilaya, plus large.
+    const retenu = exact.length === 1 ? exact[0] : exact.find((l) => l.type === 'wilaya')
+    if (retenu) choisir(retenu)
+  }, [suggestions, lieuDemande, lieu])
 
   function taper(valeur: string) {
     setSaisie(valeur)

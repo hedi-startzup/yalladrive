@@ -39,6 +39,11 @@ export default function App() {
   if (ancre === '#publier') return <PublierAnnonce />
   if (ancre === '#mes-annonces') return <MesAnnonces />
   if (ancre === '#catalogue') return <Rechercher />
+  // Test : lien d'une destination (#catalogue?lieu=Hydra) → recherche pré-remplie.
+  if (ancre.startsWith('#catalogue?')) {
+    const lieuDemande = new URLSearchParams(ancre.slice('#catalogue?'.length)).get('lieu') ?? undefined
+    return <Rechercher key={ancre} lieuDemande={lieuDemande} />
+  }
   if (ancre === '#autour') return <AutourDeMoi />
   if (ancre === '#mes-reservations') return <MesReservations />
   if (ancre === '#mes-demandes') return <MesDemandes />
@@ -145,6 +150,8 @@ function AccueilVisiteur({ versConnexion, versInscription }: { versConnexion: ()
 
         <Gamme />
 
+        <Destinations />
+
         <ol className="grid gap-3">
           {textes.etapes.map((etape, i) => (
             <li key={etape} className="flex items-center gap-4 rounded-2xl bg-blanc px-4 py-4 font-semibold shadow-sm">
@@ -209,6 +216,85 @@ function Gamme() {
           </li>
         ))}
       </ul>
+    </section>
+  )
+}
+
+/** Destinations : une carte par grande ville avec ses lieux, à faire défiler du doigt. */
+function Destinations() {
+  const d = textes.destinations
+  const [choix, setChoix] = useState(0)
+  const [ouvert, setOuvert] = useState(false)
+  const v = d.villes[choix]
+  return (
+    <section aria-labelledby="destinations" className="flex flex-col gap-4">
+      <div>
+        <h2 id="destinations" className="titre-choc text-4xl">
+          {d.titre[0]} <span className="block text-vert">{d.titre[1]}</span>
+        </h2>
+        <p className="mt-2 text-vert-fonce/75">{d.intro}</p>
+      </div>
+
+      {/* Menu déroulant : on choisit la ville, la carte en dessous change. */}
+      <div className="relative">
+        <button
+          type="button"
+          aria-haspopup="listbox"
+          aria-expanded={ouvert}
+          aria-label={`${d.choisirVille} : ${v.nom}`}
+          onClick={() => setOuvert((o) => !o)}
+          className="flex min-h-14 w-full items-center gap-3 rounded-2xl bg-blanc px-4 text-left shadow-sm"
+        >
+          <img src={v.photo} alt="" referrerPolicy="no-referrer" className="size-9 rounded-full object-cover" />
+          <span className="flex-1">
+            <span className="block text-xs font-semibold text-vert-fonce/60">{d.choisirVille}</span>
+            <span className="block font-semibold">{v.nom}</span>
+          </span>
+          <span aria-hidden="true" className={`text-vert transition ${ouvert ? 'rotate-180' : ''}`}>▾</span>
+        </button>
+        {ouvert && (
+          <ul role="listbox" aria-label={d.choisirVille} className="absolute inset-x-0 top-full z-10 mt-2 max-h-80 overflow-y-auto rounded-2xl bg-blanc p-2 shadow-2xl shadow-vert-fonce/20">
+            {d.villes.map((ville, i) => (
+              <li key={ville.nom} role="option" aria-selected={i === choix}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setChoix(i)
+                    setOuvert(false)
+                  }}
+                  className={`flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-left hover:bg-menthe/30 ${i === choix ? 'bg-menthe/40 font-semibold' : ''}`}
+                >
+                  <img src={ville.photo} alt="" loading="lazy" referrerPolicy="no-referrer" className="size-8 rounded-full object-cover" />
+                  <span className="flex-1">{ville.nom}</span>
+                  <span className="text-xs text-vert-fonce/60">
+                    {d.wilaya} {String(ville.wilaya).padStart(2, '0')}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      <article className="overflow-hidden rounded-3xl bg-blanc shadow-sm">
+        <div className="bandeau-photo flex aspect-[16/10] flex-col justify-end px-5 py-4">
+          <img src={v.photo} alt="" referrerPolicy="no-referrer" style={'cadrage' in v ? { objectPosition: v.cadrage } : undefined} />
+          <span className="block text-xs font-semibold uppercase tracking-[0.2em] text-menthe">
+            {d.wilaya} {String(v.wilaya).padStart(2, '0')}
+          </span>
+          <span className="titre-choc mt-1 block text-4xl">{v.nom}</span>
+          <span className="mt-1 block text-[10px] text-blanc/60">© {v.credit}</span>
+        </div>
+        <ul className="grid grid-cols-2 gap-x-3 gap-y-1 p-4">
+          {v.lieux.map((l) => (
+            <li key={l}>
+              <a href={`#catalogue?lieu=${encodeURIComponent(l)}`} className="flex min-h-11 items-center text-sm font-medium text-vert hover:underline">
+                {l}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </article>
     </section>
   )
 }
